@@ -63,6 +63,7 @@ Keep these aligned:
 - `SECURITY.md` — security policy and trust boundaries.
 - `CONTRIBUTING.md` — contribution and verification workflow.
 - `docs/STRONG-CRYPTO.md`, `docker-compose.strong-crypto.yml` — supported process/edge key policy and data-preserving migration; `scripts/check-strong-crypto-compose.py` verifies overlay preservation.
+- `Dockerfile`, `.dockerignore` — the ignore file is an allowlist; a new `COPY` needs a `!` line. `scripts/check-docker-context.sh` (CI `docker` job) fails if a planted `.env`, key, certificate or `secrets/` file reaches the build context.
 - `Makefile`, `scripts/build-rpi-image.sh` — release artifacts, including the
   Raspberry Pi OS Lite arm64 SD-image builder.
 - `.github/workflows/release.yml`, `.github/workflows/dependency-release.yml` —

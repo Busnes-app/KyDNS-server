@@ -1,18 +1,22 @@
-# Keep the build context small and reproducible.
-.git
-.gitignore
-.claude
-bin/
-/kydns
-browser/
-docs/
-*.md
-!README.md
-*.db
-*.db-wal
-*.db-shm
-*.png
-*.xcf
-Dockerfile
-.dockerignore
-docker-compose.yml
+# Allowlist: the build context is exactly what the Dockerfile COPYs, so a
+# local .env, key, database or .git never leaves the machine. A new COPY
+# needs a new line here. scripts/check-docker-context.sh (CI) proves it.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!kydns.example.yaml
+!kydns.docker.yaml
+
+# Never, even inside the directories above.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/secrets/
+**/*.db
+**/*.db-wal
+**/*.db-shm

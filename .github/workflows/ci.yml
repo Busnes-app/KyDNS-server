@@ -238,6 +238,11 @@ jobs:
       - name: build image
         run: docker build -t kydns:ci .
 
+      # Plants dummy secrets in a scratch copy and fails if any reach the
+      # build context through .dockerignore.
+      - name: build context excludes secrets
+        run: scripts/check-docker-context.sh Dockerfile cmd internal
+
       - name: image starts and serves DNS
         run: |
           set -eux
