@@ -21,6 +21,7 @@ import (
 // installs run, and gating on RolePrimary would mean DHCP never starts for
 // them. The rule the spec states is "a replica never serves DHCP".
 func TestDHCPWantedUnlessReplica(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name    string
 		enabled bool
@@ -46,6 +47,7 @@ func TestDHCPWantedUnlessReplica(t *testing.T) {
 }
 
 func TestDHCPConfigEqualCoversEveryBuildInput(t *testing.T) {
+	t.Parallel()
 	base := store.Settings{
 		DHCPEnabled: true, DHCPInterface: "eth0",
 		DHCPRangeStart: "192.168.1.100", DHCPRangeEnd: "192.168.1.200",
@@ -108,6 +110,7 @@ func newTestRunner(role Role) (*dhcpRunner, *discovery.Poller) {
 // so, though: DHCP configured and not running with no reason at all reads as
 // broken rather than as correct.
 func TestReconcileOnAReplicaNeverStartsAndSaysWhy(t *testing.T) {
+	t.Parallel()
 	d, p := newTestRunner(RoleReplica)
 	d.Reconcile(store.Settings{
 		DHCPEnabled: true, DHCPInterface: "eth0",
@@ -135,6 +138,7 @@ func TestReconcileOnAReplicaNeverStartsAndSaysWhy(t *testing.T) {
 // A build that refuses is reported, not swallowed: the UI shows lastError
 // when DHCP is configured and not running.
 func TestReconcileReportsWhyItCannotStart(t *testing.T) {
+	t.Parallel()
 	d, p := newTestRunner(RoleStandalone)
 	d.Reconcile(store.Settings{
 		// No such interface, so Qualifies refuses before any socket is opened.
@@ -165,6 +169,7 @@ func TestReconcileReportsWhyItCannotStart(t *testing.T) {
 }
 
 func TestParseSettingNamesTheField(t *testing.T) {
+	t.Parallel()
 	if _, err := parseSetting("dhcp.gateway", "not-an-ip"); err == nil {
 		t.Fatal("a malformed address parsed")
 	} else if !strings.Contains(err.Error(), "dhcp.gateway") {
@@ -184,6 +189,7 @@ func TestParseSettingNamesTheField(t *testing.T) {
 // primary it was following has gone, which is when the LAN has no DHCP server:
 // waiting for the next settings save or restart is the wrong moment to wait.
 func TestPromotionReconcilesDHCP(t *testing.T) {
+	t.Parallel()
 	roleHolder := NewRoleHolder(RoleReplica)
 	p := discovery.NewPoller(nil, time.Hour, nil, slog.New(slog.DiscardHandler))
 	d := &dhcpRunner{
@@ -232,6 +238,7 @@ func TestPromotionReconcilesDHCP(t *testing.T) {
 // The tests above build promoters directly, and so does anything else that
 // does not care about DHCP. A missing hook must not take promotion down.
 func TestPromoteWithoutAnOnPromoteHook(t *testing.T) {
+	t.Parallel()
 	p := &replicaPromoter{st: openDB(t, t.TempDir()), role: NewRoleHolder(RoleReplica)}
 	if changed, err := p.Promote(); err != nil || !changed {
 		t.Fatalf("Promote with a nil onPromote = %v, %v", changed, err)
@@ -270,6 +277,7 @@ func newBuildableRunner(detect func(context.Context, string, time.Duration) ([]d
 // and a server sharing this host answers with our own address. Refusing has to
 // hold for that server too.
 func TestBuildRefusesWhenAnotherServerAnswers(t *testing.T) {
+	t.Parallel()
 	ours := netip.MustParseAddr("192.168.1.5")
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return []dhcpd.Foreign{{ServerID: ours, Offered: netip.MustParseAddr("192.168.1.64")}}, nil
@@ -290,6 +298,7 @@ func TestBuildRefusesWhenAnotherServerAnswers(t *testing.T) {
 // R22: a probe that could not run is not a clear segment. Guessing "no" would
 // drop the protection on exactly the hosts where the probe is hardest to run.
 func TestBuildRefusesWhenTheProbeCannotRun(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, errors.New("probe socket: permission denied")
 	})
@@ -303,6 +312,7 @@ func TestBuildRefusesWhenTheProbeCannotRun(t *testing.T) {
 }
 
 func TestBuildSkipsTheProbeWhenAListenerIsAlreadyBound(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		t.Fatal("the probe ran while our own listener held the interface")
 		return nil, nil
@@ -313,6 +323,7 @@ func TestBuildSkipsTheProbeWhenAListenerIsAlreadyBound(t *testing.T) {
 }
 
 func TestBuildRefusesAMalformedSecondaryDNS(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, nil
 	})
@@ -330,6 +341,7 @@ func TestBuildRefusesAMalformedSecondaryDNS(t *testing.T) {
 // A range reaching the subnet's network or broadcast address is a typo the
 // operator should hear about, not one the pool quietly works around.
 func TestBuildRefusesARangeCoveringTheNetworkOrBroadcast(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, nil
 	})
@@ -347,6 +359,7 @@ func TestBuildRefusesARangeCoveringTheNetworkOrBroadcast(t *testing.T) {
 }
 
 func TestNeedsProbe(t *testing.T) {
+	t.Parallel()
 	v := buildableSettings()
 	d, _ := newTestRunner(RoleStandalone)
 	if !d.needsProbe(v) {
@@ -368,6 +381,7 @@ func TestNeedsProbe(t *testing.T) {
 // a stop that is not followed by a start leaves the LAN with no DHCP server
 // and nothing to retry it.
 func TestARefusedBuildLeavesTheRunningListenerAlone(t *testing.T) {
+	t.Parallel()
 	d, p := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, errors.New("probe socket: permission denied")
 	})
@@ -401,6 +415,7 @@ func TestARefusedBuildLeavesTheRunningListenerAlone(t *testing.T) {
 // config early return, and an operator who has undone their mistake would keep
 // reading "running yes" beside a last error that no longer applies.
 func TestReSavingTheWorkingConfigClearsTheStaleError(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, errors.New("probe socket: permission denied")
 	})
@@ -428,6 +443,7 @@ func TestReSavingTheWorkingConfigClearsTheStaleError(t *testing.T) {
 }
 
 func TestForeignServerErrorNamesTheOtherServer(t *testing.T) {
+	t.Parallel()
 	err := &ForeignServerError{Found: []dhcpd.Foreign{{
 		ServerID: netip.MustParseAddr("192.168.1.1"),
 		Offered:  netip.MustParseAddr("192.168.1.64"),
@@ -442,6 +458,7 @@ func TestForeignServerErrorNamesTheOtherServer(t *testing.T) {
 }
 
 func TestForeignServerIsFatalUnlessOverridden(t *testing.T) {
+	t.Parallel()
 	found := []dhcpd.Foreign{{
 		ServerID: netip.MustParseAddr("192.168.1.1"),
 		Offered:  netip.MustParseAddr("192.168.1.64"),
@@ -466,6 +483,7 @@ func TestForeignServerIsFatalUnlessOverridden(t *testing.T) {
 // The override is what an operator whose own DHCP client holds :68 has to
 // reach for, so it has to survive the whole build path, not just the verdict.
 func TestBuildStartsWithTheOverrideOn(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return []dhcpd.Foreign{{
 			ServerID: netip.MustParseAddr("192.168.1.1"),
@@ -483,6 +501,7 @@ func TestBuildStartsWithTheOverrideOn(t *testing.T) {
 // listener: pulling DHCP out from under a working network over one transient
 // answer is worse than the conflict it reacts to.
 func TestThePeriodicProbeWarnsAndLeavesTheListenerUp(t *testing.T) {
+	t.Parallel()
 	d, p := newTestRunner(RoleStandalone)
 	d.running = dhcpd.New(dhcpd.Options{})
 	d.current = buildableSettings()
@@ -514,6 +533,7 @@ func TestThePeriodicProbeWarnsAndLeavesTheListenerUp(t *testing.T) {
 // R22 again: a probe that could not run is not a clear segment, so it must
 // not blank a banner that is reporting a real conflict.
 func TestAFailedPeriodicProbeIsNotReportedAsClear(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	found := []dhcpd.Foreign{{ServerID: netip.MustParseAddr("192.168.1.1")}}
 	d.checkForeign(context.Background(), func(context.Context, time.Duration) ([]dhcpd.Foreign, error) {
@@ -530,6 +550,7 @@ func TestAFailedPeriodicProbeIsNotReportedAsClear(t *testing.T) {
 // Foreign() feeds a JSON payload the API builds without the lock. Handing out
 // the runner's own slice would let that read race the next probe's write.
 func TestForeignReturnsACopy(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	d.checkForeign(context.Background(), func(context.Context, time.Duration) ([]dhcpd.Foreign, error) {
 		return []dhcpd.Foreign{{ServerID: netip.MustParseAddr("192.168.1.1")}}, nil
@@ -545,6 +566,7 @@ func TestForeignReturnsACopy(t *testing.T) {
 // longer serve, and a banner that outlived it would accuse the operator of a
 // conflict with a server that is no longer running.
 func TestStoppingTheListenerEndsTheWatchAndClearsTheBanner(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	d.running = dhcpd.New(dhcpd.Options{})
 	d.current = buildableSettings()
@@ -563,6 +585,7 @@ func TestStoppingTheListenerEndsTheWatchAndClearsTheBanner(t *testing.T) {
 }
 
 func TestWatchForeignStopsWithItsContext(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -584,6 +607,7 @@ func TestWatchForeignStopsWithItsContext(t *testing.T) {
 // The watch is cancelled while a probe is already in flight on every stop, so
 // its result must not land on a runner that has already let the listener go.
 func TestAProbeInFlightWhenTheListenerStopsDoesNotRepopulateTheBanner(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	d.running = dhcpd.New(dhcpd.Options{})
 	d.current = buildableSettings()
@@ -606,6 +630,7 @@ func TestAProbeInFlightWhenTheListenerStopsDoesNotRepopulateTheBanner(t *testing
 // the log an operator who has just found a server they do not trust gets no
 // answer at all.
 func TestRevokingTheOverrideWhileRunningSaysSo(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	var log bytes.Buffer
 	d.logger = slog.New(slog.NewTextHandler(&log, nil))
@@ -652,6 +677,7 @@ func TestRevokingTheOverrideWhileRunningSaysSo(t *testing.T) {
 // latent rather than live, and latent-until-it-isn't leaks a goroutine
 // probing a segment we no longer serve.
 func TestStopLockedCancelsTheWatchWithNoListener(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	stopped := false
 	d.stopWatch = func() { stopped = true }
@@ -711,6 +737,7 @@ func reservedRunner(svcs []store.Service) (*dhcpRunner, *dhcpd.Allocator) {
 // body, and the refresh reads the store, which must not run under it. Both
 // are checked here because getting either wrong hangs the daemon at boot.
 func TestReconcileRefreshesReservationsWithoutHoldingItsLock(t *testing.T) {
+	t.Parallel()
 	d, alloc := reservedRunner([]store.Service{{
 		Name: "kypost", MAC: "aa:bb:cc:dd:ee:ff",
 		Addresses: []store.Address{{Address: "192.168.1.20"}},
@@ -741,6 +768,7 @@ func TestReconcileRefreshesReservationsWithoutHoldingItsLock(t *testing.T) {
 // Reason is shown verbatim, so an inactive reservation has to tell the
 // operator what to do about it.
 func TestUnresolvedReservationsAreReportedForTheUI(t *testing.T) {
+	t.Parallel()
 	d, _ := reservedRunner([]store.Service{{
 		Name: "offsite", MAC: "aa:bb:cc:dd:ee:ff",
 		Addresses: []store.Address{{Address: "10.9.0.20"}},
@@ -760,6 +788,7 @@ func TestUnresolvedReservationsAreReportedForTheUI(t *testing.T) {
 // The store read runs outside d.mu, so a stop can land in the middle of one.
 // Publishing afterwards would show problems for a server no longer serving.
 func TestAStopDuringARefreshDoesNotRepublishTheProblems(t *testing.T) {
+	t.Parallel()
 	d, _ := reservedRunner([]store.Service{{
 		Name: "offsite", MAC: "aa:bb:cc:dd:ee:ff",
 		Addresses: []store.Address{{Address: "10.9.0.20"}},
@@ -798,6 +827,7 @@ func TestAStopDuringARefreshDoesNotRepublishTheProblems(t *testing.T) {
 // so a stop landing mid-read must be caught by alloc alone, with gen equal
 // throughout.
 func TestTheAllocGuardCatchesAStopThatGenAloneWouldMiss(t *testing.T) {
+	t.Parallel()
 	d, _ := reservedRunner([]store.Service{{
 		Name: "offsite", MAC: "aa:bb:cc:dd:ee:ff",
 		Addresses: []store.Address{{Address: "10.9.0.20"}},
@@ -822,6 +852,7 @@ func TestTheAllocGuardCatchesAStopThatGenAloneWouldMiss(t *testing.T) {
 // A registry write refreshes while the UI reads. -race is the point of this
 // one; it passes trivially without it.
 func TestRefreshReservationsIsSafeAlongsideTheUIReads(t *testing.T) {
+	t.Parallel()
 	d, _ := reservedRunner([]store.Service{{
 		Name: "kypost", MAC: "aa:bb:cc:dd:ee:ff",
 		Addresses: []store.Address{{Address: "192.168.1.20"}},
@@ -841,6 +872,7 @@ func TestRefreshReservationsIsSafeAlongsideTheUIReads(t *testing.T) {
 // older service list is published on top of the newer one and sticks there
 // until the next write.
 func TestAnOverlappingRefreshNeverPublishesTheOlderList(t *testing.T) {
+	t.Parallel()
 	d, alloc := reservedRunner(nil)
 	older := []store.Service{
 		{Name: "kypost", MAC: "aa:bb:cc:dd:ee:ff",
@@ -885,6 +917,7 @@ func TestAnOverlappingRefreshNeverPublishesTheOlderList(t *testing.T) {
 // may do, so this checks function identity instead - the same technique
 // proves the default without ever dialing a socket.
 func TestANilStartHookDefaultsToTheRealListener(t *testing.T) {
+	t.Parallel()
 	d := &dhcpRunner{}
 	got := reflect.ValueOf(d.effectiveStart()).Pointer()
 	want := reflect.ValueOf(startListener).Pointer()
@@ -899,6 +932,7 @@ func TestANilStartHookDefaultsToTheRealListener(t *testing.T) {
 // stays green. Start is injected because reaching that line otherwise takes
 // :67, which no test here may hold.
 func TestASuccessfulReconcileArmsTheNewAllocator(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, nil
 	})
@@ -929,6 +963,7 @@ func TestASuccessfulReconcileArmsTheNewAllocator(t *testing.T) {
 // address - and after a power cut the whole segment DISCOVERs at once, which
 // is exactly when this reconcile runs.
 func TestTheAllocatorIsArmedBeforeTheListenerBinds(t *testing.T) {
+	t.Parallel()
 	d, _ := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, nil
 	})
@@ -959,6 +994,7 @@ func TestTheAllocatorIsArmedBeforeTheListenerBinds(t *testing.T) {
 // and nothing retries until the next save. Refusing is what every other
 // unmeetable precondition in build does.
 func TestASeedReadErrorRefusesToStart(t *testing.T) {
+	t.Parallel()
 	d, p := newBuildableRunner(func(context.Context, string, time.Duration) ([]dhcpd.Foreign, error) {
 		return nil, nil
 	})
@@ -989,6 +1025,7 @@ func TestASeedReadErrorRefusesToStart(t *testing.T) {
 // down: its allocator is already armed, and a store hiccup is not a reason to
 // stop answering the LAN.
 func TestASeedReadErrorLeavesTheRunningListenerAlone(t *testing.T) {
+	t.Parallel()
 	d, _ := reservedRunner(nil)
 	d.services = func() ([]store.Service, error) {
 		return nil, errors.New("service 7: not found")
@@ -1019,6 +1056,7 @@ func TestASeedReadErrorLeavesTheRunningListenerAlone(t *testing.T) {
 // save, and the role is read once so a promotion landing mid-Reconcile cannot
 // let the skip seed a starting listener with nothing.
 func TestReconcileDoesNotReadTheServicesWhenDHCPIsOff(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	d.services = func() ([]store.Service, error) {
 		t.Fatal("the service list was read on a node with DHCP off")
@@ -1030,6 +1068,7 @@ func TestReconcileDoesNotReadTheServicesWhenDHCPIsOff(t *testing.T) {
 // The refresh read is the other half: it must never publish on an error, or
 // the allocator loses the reservations it is already serving.
 func TestARefreshReadErrorLeavesTheArmedReservationsAlone(t *testing.T) {
+	t.Parallel()
 	d, alloc := reservedRunner([]store.Service{{
 		Name: "kypost", MAC: "aa:bb:cc:dd:ee:ff",
 		Addresses: []store.Address{{Address: "192.168.1.20"}},
@@ -1049,6 +1088,7 @@ func TestARefreshReadErrorLeavesTheArmedReservationsAlone(t *testing.T) {
 // still says false and the later revocation - the one an operator makes after
 // finding a server they do not trust - says nothing at all.
 func TestGrantingTheOverrideWhileRunningIsStillRecorded(t *testing.T) {
+	t.Parallel()
 	d, _ := newTestRunner(RoleStandalone)
 	var log bytes.Buffer
 	d.logger = slog.New(slog.NewTextHandler(&log, nil))

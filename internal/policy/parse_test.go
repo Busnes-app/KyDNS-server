@@ -6,6 +6,7 @@ import (
 )
 
 func TestParseDomainsFormat(t *testing.T) {
+	t.Parallel()
 	in := `
 # a comment
 ads.example
@@ -30,6 +31,7 @@ ads.example
 }
 
 func TestParseHostsFormat(t *testing.T) {
+	t.Parallel()
 	in := `
 127.0.0.1 localhost
 127.0.0.1 localhost.localdomain
@@ -54,6 +56,7 @@ garbage line
 }
 
 func TestParseAdblockFormat(t *testing.T) {
+	t.Parallel()
 	in := `
 ! a comment
 ||ads.example^
@@ -79,6 +82,7 @@ example.com##.banner
 }
 
 func TestParseRejectsAnUnknownFormat(t *testing.T) {
+	t.Parallel()
 	if _, err := Parse(strings.NewReader("ads.example"), "regex"); err == nil {
 		t.Error("Parse() accepted an unknown format")
 	}
@@ -88,6 +92,7 @@ func TestParseRejectsAnUnknownFormat(t *testing.T) {
 // two-million-line fixture, which would cost seconds and a gigabyte to prove
 // one comparison.
 func TestParseRefusesAListPastTheEntryCeiling(t *testing.T) {
+	t.Parallel()
 	in := "a.example\nb.example\nc.example\nd.example\n"
 	if _, err := parseLimit(strings.NewReader(in), FormatDomains, 2); err == nil {
 		t.Error("parseLimit() accepted a list past the entry ceiling")
@@ -97,6 +102,7 @@ func TestParseRefusesAListPastTheEntryCeiling(t *testing.T) {
 // A single line over the byte ceiling must be discarded and counted, not
 // abort the whole parse the way bufio.Scanner's ErrTooLong once did.
 func TestParseSkipsAnOverlongLineWithoutAborting(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("a", maxLineBytes+100) + ".example"
 	in := "before.example\n" + long + "\nafter.example\n"
 	got, err := Parse(strings.NewReader(in), FormatDomains)
@@ -114,6 +120,7 @@ func TestParseSkipsAnOverlongLineWithoutAborting(t *testing.T) {
 
 // A final line with no trailing newline must still be parsed, not dropped.
 func TestParseParsesAFinalLineWithoutTrailingNewline(t *testing.T) {
+	t.Parallel()
 	got, err := Parse(strings.NewReader("before.example\nafter.example"), FormatDomains)
 	if err != nil {
 		t.Fatal(err)
@@ -126,6 +133,7 @@ func TestParseParsesAFinalLineWithoutTrailingNewline(t *testing.T) {
 
 // A body with no newline at all must not be buffered whole.
 func TestParseBoundsAPathologicalUnterminatedLine(t *testing.T) {
+	t.Parallel()
 	// One "line" far larger than the per-line ceiling, no newline anywhere.
 	huge := strings.Repeat("x", maxLineBytes*8)
 	got, err := Parse(strings.NewReader(huge), FormatDomains)
@@ -142,6 +150,7 @@ func TestParseBoundsAPathologicalUnterminatedLine(t *testing.T) {
 
 // An overlong line must count once and not swallow the good lines around it.
 func TestParseSkipsAnOverlongLineOnceAmongGoodLines(t *testing.T) {
+	t.Parallel()
 	huge := strings.Repeat("x", maxLineBytes*8)
 	in := "before.example\n" + huge + "\nafter.example\n"
 	got, err := Parse(strings.NewReader(in), FormatDomains)
@@ -158,6 +167,7 @@ func TestParseSkipsAnOverlongLineOnceAmongGoodLines(t *testing.T) {
 }
 
 func TestValidFormat(t *testing.T) {
+	t.Parallel()
 	for _, f := range []string{FormatDomains, FormatHosts, FormatAdblock} {
 		if !ValidFormat(f) {
 			t.Errorf("ValidFormat(%q) = false", f)

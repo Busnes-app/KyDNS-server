@@ -71,6 +71,7 @@ func hasType(m *dns.Msg, t uint16) bool {
 }
 
 func TestValidatedADOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
 	s, _ := validatingServer(t, signedWorld())
 	cases := []struct {
 		f      flags
@@ -91,6 +92,7 @@ func TestValidatedADOnlyWhenAsked(t *testing.T) {
 }
 
 func TestValidatedReplyEchoesClientDOAndDropsUpstreamEDE(t *testing.T) {
+	t.Parallel()
 	w := signedWorld()
 	w.Tamper = func(_ string, _ uint16, m *dns.Msg) {
 		opt := &dns.OPT{Hdr: dns.RR_Header{Name: ".", Rrtype: dns.TypeOPT}}
@@ -107,6 +109,7 @@ func TestValidatedReplyEchoesClientDOAndDropsUpstreamEDE(t *testing.T) {
 }
 
 func TestValidatedInsecureNeverAD(t *testing.T) {
+	t.Parallel()
 	s, _ := validatingServer(t, signedWorld())
 	m := askV(s, "www.unsigned.test.", flags{do: true, ad: true})
 	if m.Rcode != dns.RcodeSuccess || m.AuthenticatedData {
@@ -115,6 +118,7 @@ func TestValidatedInsecureNeverAD(t *testing.T) {
 }
 
 func TestValidatedBogusIsServfailWithEDE(t *testing.T) {
+	t.Parallel()
 	w := signedWorld()
 	w.Tamper = func(n string, q uint16, m *dns.Msg) {
 		if n == "www.test." && q == dns.TypeA {
@@ -134,6 +138,7 @@ func TestValidatedBogusIsServfailWithEDE(t *testing.T) {
 
 // A signed answer under NXDOMAIN contradicts itself: SERVFAIL, never AD.
 func TestValidatedNXDomainWithAnswerIsServfail(t *testing.T) {
+	t.Parallel()
 	w := signedWorld()
 	w.Tamper = func(n string, q uint16, m *dns.Msg) {
 		if n == "www.test." && q == dns.TypeA {
@@ -150,6 +155,7 @@ func TestValidatedNXDomainWithAnswerIsServfail(t *testing.T) {
 }
 
 func TestValidationIgnoresUpstreamVerdicts(t *testing.T) {
+	t.Parallel()
 	s, up := validatingServer(t, signedWorld())
 	askV(s, "www.test.", flags{})
 	q := up.lastSent(t)
@@ -159,6 +165,7 @@ func TestValidationIgnoresUpstreamVerdicts(t *testing.T) {
 }
 
 func TestLocalNamesNeverAD(t *testing.T) {
+	t.Parallel()
 	s, _ := validatingServer(t, signedWorld())
 	// cdn.home.arpa is a local CNAME to edge.example.net, forwarded for the tail.
 	m := askV(s, "cdn.home.arpa.", flags{do: true, ad: true})
@@ -168,6 +175,7 @@ func TestLocalNamesNeverAD(t *testing.T) {
 }
 
 func TestSwitchingValidationFlushesCache(t *testing.T) {
+	t.Parallel()
 	s, _ := validatingServer(t, signedWorld())
 	askV(s, "www.test.", flags{do: true})
 	if s.o.Forwarder.cache.Len() == 0 {
@@ -185,6 +193,7 @@ func TestSwitchingValidationFlushesCache(t *testing.T) {
 // A lookup started before validation was switched on must not leave its
 // unchecked answer in the validating cache.
 func TestLookupAcrossTheSwitchIsNotCached(t *testing.T) {
+	t.Parallel()
 	w := signedWorld()
 	release := make(chan struct{})
 	var first atomic.Bool
@@ -216,6 +225,7 @@ func TestLookupAcrossTheSwitchIsNotCached(t *testing.T) {
 
 // PutUntil never keeps an answer past the deadline, even under a TTL floor.
 func TestCachePutUntilBeatsTheTTLFloor(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 600, 3600, 300) // a 10-minute floor
 	now := time.Unix(1_000_000, 0)
 	c.now = func() time.Time { return now }
@@ -241,6 +251,7 @@ func TestCachePutUntilBeatsTheTTLFloor(t *testing.T) {
 // A validated reply never advertises a TTL past its signatures, neither the
 // first reply nor a cached one (RFC 4035 §5.3.3).
 func TestValidatedTTLsStopAtSignatureExpiry(t *testing.T) {
+	t.Parallel()
 	w := signedWorld()
 	w.Zones["test."].Until = time.Now().Add(30 * time.Second)
 	s, up := validatingServer(t, w)
@@ -269,6 +280,7 @@ func TestValidatedTTLsStopAtSignatureExpiry(t *testing.T) {
 // ANY cannot be validated, so a validating KyDNS never forwards it: it answers
 // with the RFC 8482 HINFO and serves or caches nothing from the upstream.
 func TestValidatedANYServesNoUpstreamData(t *testing.T) {
+	t.Parallel()
 	w := signedWorld()
 	w.Tamper = func(_ string, q uint16, m *dns.Msg) {
 		if q == dns.TypeANY { // a forged, invalidly signed A set from a signed zone

@@ -43,6 +43,7 @@ func newAPIWithStatus(t *testing.T, status func() ReplicaStatus) (*API, string) 
 }
 
 func TestReplicaStatusRequiresAuth(t *testing.T) {
+	t.Parallel()
 	h, _ := newAPI(t)
 	if rec := do(t, h, "GET", "/api/v1/replica/status", "", ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("GET /replica/status without a token = %d, want 401", rec.Code)
@@ -50,6 +51,7 @@ func TestReplicaStatusRequiresAuth(t *testing.T) {
 }
 
 func TestReplicaStatusStandalone(t *testing.T) {
+	t.Parallel()
 	h, tok := newReplicaAPI(t, ReplicaStatus{Role: "standalone"})
 	rec := do(t, h, "GET", "/api/v1/replica/status", tok, "")
 	if rec.Code != http.StatusOK {
@@ -65,6 +67,7 @@ func TestReplicaStatusStandalone(t *testing.T) {
 }
 
 func TestReplicaStatusReplica(t *testing.T) {
+	t.Parallel()
 	want := ReplicaStatus{
 		Role: "replica", PrimaryAddr: "10.0.0.2:8443", PrimaryNodeID: "fp",
 		LastSyncUnix: 1234, LastVersion: 5, Stale: true,

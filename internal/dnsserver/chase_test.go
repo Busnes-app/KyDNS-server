@@ -75,6 +75,7 @@ func answerText(m *dns.Msg) []string {
 // A stub resolver cannot finish a chain itself, so an in-zone CNAME to an
 // outside name is completed through the forwarder, chain records only.
 func TestOutOfZoneCNAMECompletedViaForwarder(t *testing.T) {
+	t.Parallel()
 	m := serve(chaseServer(t, chainUpstream(), nil, nil), "cdn.home.arpa.")
 	want := []string{
 		"cdn.home.arpa. 60 IN CNAME edge.example.net.",
@@ -90,6 +91,7 @@ func TestOutOfZoneCNAMECompletedViaForwarder(t *testing.T) {
 }
 
 func TestOutOfZoneCNAMETargetBlocked(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"edge.example.net.", "final.example.net."} {
 		up := chainUpstream()
 		m := serve(chaseServer(t, up, map[string]string{name: "steven-black"}, nil), "cdn.home.arpa.")
@@ -107,6 +109,7 @@ func TestOutOfZoneCNAMETargetBlocked(t *testing.T) {
 
 // CNAME cloaking: a tracker hidden behind a first-party CNAME is blocked.
 func TestForwardedCNAMETargetBlocked(t *testing.T) {
+	t.Parallel()
 	m := serve(chaseServer(t, chainUpstream(), map[string]string{"final.example.net.": "steven-black"}, nil), "www.example.com.")
 	if m.Rcode != dns.RcodeNameError || len(m.Answer) != 0 {
 		t.Errorf("rcode %s answer %v, want a bare NXDOMAIN", dns.RcodeToString[m.Rcode], m.Answer)
@@ -118,6 +121,7 @@ func TestForwardedCNAMETargetBlocked(t *testing.T) {
 
 // LOGGING.md: query names are never logged by default.
 func TestForwardFailureLogsQnameOnlyWithQueryLogging(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
 	s := chaseServer(t, deadUpstream("tls://1.1.1.1:853", true), nil, slog.New(slog.NewTextHandler(&buf, nil)))
 	serve(s, "secret.example.com.")
@@ -135,6 +139,7 @@ func TestForwardFailureLogsQnameOnlyWithQueryLogging(t *testing.T) {
 // A client may advertise up to 65535 bytes; past 1232 fragmentation makes UDP
 // unreliable and spoofable, so replies are capped (DNS Flag Day 2020).
 func TestClientUDPSizeCapped(t *testing.T) {
+	t.Parallel()
 	m := new(dns.Msg)
 	m.SetQuestion("example.com.", dns.TypeA)
 	m.SetEdns0(65535, false)
@@ -150,6 +155,7 @@ func TestClientUDPSizeCapped(t *testing.T) {
 // The query log stores names in one case, so a 0x20-randomised query matches
 // a search for the name as anyone would type it.
 func TestQueryLogLowercasesNames(t *testing.T) {
+	t.Parallel()
 	s := chaseServer(t, chainUpstream(), nil, nil)
 	s.SetLogging(true, false)
 	serve(s, "WWW.Example.COM.")

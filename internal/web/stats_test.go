@@ -24,6 +24,7 @@ func withMetrics(srv *Server) *dnsserver.Metrics {
 }
 
 func TestStatsJSONReportsQueryCounters(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -62,6 +63,7 @@ func TestStatsJSONReportsQueryCounters(t *testing.T) {
 // The charts are the point of the endpoint: an hour of evenly spaced buckets
 // has to arrive even on a server that has answered nothing.
 func TestStatsJSONHistorySpansAnHourWhenIdle(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -87,6 +89,7 @@ func TestStatsJSONHistorySpansAnHourWhenIdle(t *testing.T) {
 // the queries the server answered, and nothing else: no cache or latency fields,
 // and zero counts left out, so the payload stays bounded.
 func TestStatsJSONHistoryDaySpansADay(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -126,6 +129,7 @@ func TestStatsJSONHistoryDaySpansADay(t *testing.T) {
 
 // live.js and the route have to name the same path, and nothing else checks it.
 func TestLiveJSPollsTheStatsRoute(t *testing.T) {
+	t.Parallel()
 	b, err := staticFS.ReadFile("static/live.js")
 	if err != nil {
 		t.Fatal(err)
@@ -138,6 +142,7 @@ func TestLiveJSPollsTheStatsRoute(t *testing.T) {
 // The charts are drawn by charts.js and driven by live.js, so the dashboard has
 // to ship both or the graphs never appear.
 func TestDashboardShipsBothScripts(t *testing.T) {
+	t.Parallel()
 	b, err := templateFS.ReadFile("templates/dashboard.html")
 	if err != nil {
 		t.Fatal(err)
@@ -150,6 +155,7 @@ func TestDashboardShipsBothScripts(t *testing.T) {
 }
 
 func TestStatsJSONRequiresASession(t *testing.T) {
+	t.Parallel()
 	h, _ := newWeb(t)
 	setupAndLogin(t, h)
 
@@ -163,6 +169,7 @@ func TestStatsJSONRequiresASession(t *testing.T) {
 // Nothing on this endpoint may identify a client. The counters carry no address
 // by construction, and this holds that line against a future field.
 func TestStatsJSONCarriesNoClientAddress(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)

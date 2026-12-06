@@ -114,6 +114,7 @@ func validSnapshot(t *testing.T) *settings.Snapshot {
 // corresponding assertion here fail (verified by hand for each, see the
 // task report).
 func TestApplyFansOutToEveryLiveComponent(t *testing.T) {
+	t.Parallel()
 	live, zoneHolder := newLiveComponents(t)
 	snap := validSnapshot(t)
 
@@ -200,6 +201,7 @@ func TestApplyFansOutToEveryLiveComponent(t *testing.T) {
 // would compile, pass every other test in this file, and panic on a nil
 // receiver the first time anyone saves settings with discovery off.
 func TestApplyDoesNotPanicWithDiscoveryOff(t *testing.T) {
+	t.Parallel()
 	live, _ := newLiveComponents(t)
 	live.poller = nil
 
@@ -210,6 +212,7 @@ func TestApplyDoesNotPanicWithDiscoveryOff(t *testing.T) {
 // its source. This is what replaced the restart banner that used to name it,
 // so it has to actually work rather than merely have stopped being announced.
 func TestApplySwapsTheLeaseSource(t *testing.T) {
+	t.Parallel()
 	live, _ := newLiveComponents(t)
 
 	live.Apply(validSnapshot(t)) // no dhcp_lease_file
@@ -245,6 +248,7 @@ func TestApplySwapsTheLeaseSource(t *testing.T) {
 // the old file keeps feeding the zone from a path the settings row no longer
 // contains — and the Discovered page keeps reporting discovery as on.
 func TestApplyClearsTheLeaseSourceWhenDHCPCannotStart(t *testing.T) {
+	t.Parallel()
 	live, _ := newLiveComponents(t)
 	live.dhcp = &dhcpRunner{
 		poller:   live.poller,
@@ -288,6 +292,7 @@ func TestApplyClearsTheLeaseSourceWhenDHCPCannotStart(t *testing.T) {
 // TestApplyFlushesCacheOnlyWhenUpstreamsChange guards call 3 specifically:
 // an unrelated save must not empty every client's cache.
 func TestApplyFlushesCacheOnlyWhenUpstreamsChange(t *testing.T) {
+	t.Parallel()
 	live, _ := newLiveComponents(t)
 	live.cache.Put(fakeQuestion(0), false, fakeAnswer())
 	if live.cache.Len() != 1 {
@@ -334,6 +339,7 @@ func fakeAnswer() *dns.Msg {
 // names, the snapshot that holds them, and the cache full of answers for names
 // that no longer exist.
 func TestApplyRenamesTheZoneEverywhere(t *testing.T) {
+	t.Parallel()
 	live, zoneHolder := newLiveComponents(t)
 
 	// A cached answer under the old zone. Nothing else evicts it.
@@ -366,6 +372,7 @@ func TestApplyRenamesTheZoneEverywhere(t *testing.T) {
 // Every other save must leave the zone alone. Flushing the cache on each
 // unrelated settings change would throw away every cached answer for nothing.
 func TestApplyLeavesTheZoneAloneWhenTheDomainIsUnchanged(t *testing.T) {
+	t.Parallel()
 	live, _ := newLiveComponents(t)
 	live.cache.Put(fakeQuestion(1), false, fakeAnswer())
 
@@ -385,6 +392,7 @@ func TestApplyLeavesTheZoneAloneWhenTheDomainIsUnchanged(t *testing.T) {
 // reaches Apply last may carry the older snapshot; what goes live must still be
 // the holder's latest, or DNS keeps an ACL the database no longer has.
 func TestApplyUsesTheLatestPublishedSnapshot(t *testing.T) {
+	t.Parallel()
 	live, _ := newLiveComponents(t)
 	stale := validSnapshot(t)
 	v := stale.Raw

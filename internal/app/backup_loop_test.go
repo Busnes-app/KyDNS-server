@@ -19,6 +19,7 @@ import (
 )
 
 func TestBackupLoopReportsAPinnedKeyWithNoKeyFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, err := store.Open(filepath.Join(dir, "kydns.db"))
 	if err != nil {

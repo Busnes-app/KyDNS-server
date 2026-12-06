@@ -155,6 +155,7 @@ func newForwarder(ups ...upstream.Upstream) *Forwarder {
 }
 
 func TestForwarderUsesFirstWorkingUpstream(t *testing.T) {
+	t.Parallel()
 	bad, good := deadUpstream("tls://1.1.1.1:853", true), okUpstream("tls://9.9.9.9:853", true)
 	f := newForwarder(bad, good)
 	m, err := f.Resolve(context.Background(), question("a.example.com."), false)
@@ -171,6 +172,7 @@ func TestForwarderUsesFirstWorkingUpstream(t *testing.T) {
 
 // Strict is structural: an all-encrypted list with nothing reachable fails.
 func TestForwarderAllUpstreamsDown(t *testing.T) {
+	t.Parallel()
 	f := newForwarder(deadUpstream("tls://1.1.1.1:853", true), deadUpstream("tls://9.9.9.9:853", true))
 	if _, err := f.Resolve(context.Background(), question("a.example.com."), false); err == nil {
 		t.Fatal("Resolve() error = nil, want an error when every upstream fails")
@@ -178,6 +180,7 @@ func TestForwarderAllUpstreamsDown(t *testing.T) {
 }
 
 func TestForwarderNoUpstreamsConfigured(t *testing.T) {
+	t.Parallel()
 	f := newForwarder()
 	if _, err := f.Resolve(context.Background(), question("a.example.com."), false); err == nil {
 		t.Error("Resolve() error = nil with no upstreams, want an error")
@@ -185,6 +188,7 @@ func TestForwarderNoUpstreamsConfigured(t *testing.T) {
 }
 
 func TestForwarderServesFromCache(t *testing.T) {
+	t.Parallel()
 	u := okUpstream("tls://1.1.1.1:853", true)
 	f := newForwarder(u)
 	for i := 0; i < 3; i++ {
@@ -200,6 +204,7 @@ func TestForwarderServesFromCache(t *testing.T) {
 // The boot-time stampede: many identical concurrent misses must collapse into
 // one upstream query.
 func TestForwarderSingleFlight(t *testing.T) {
+	t.Parallel()
 	u := okUpstream("tls://1.1.1.1:853", true)
 	u.delay = 50 * time.Millisecond
 	f := newForwarder(u)
@@ -225,6 +230,7 @@ func TestForwarderSingleFlight(t *testing.T) {
 // DO=1 miss stay two separate upstream queries instead of one leader handing
 // its differently-shaped answer to the other's followers.
 func TestForwarderSingleFlightSeparatesByDO(t *testing.T) {
+	t.Parallel()
 	u := okUpstream("tls://1.1.1.1:853", true)
 	u.delay = 50 * time.Millisecond
 	f := newForwarder(u)
@@ -248,6 +254,7 @@ func TestForwarderSingleFlightSeparatesByDO(t *testing.T) {
 
 // A SERVFAIL from one upstream must fail over rather than be returned.
 func TestForwarderFailsOverOnServfail(t *testing.T) {
+	t.Parallel()
 	bad, good := servfailUpstream("tls://1.1.1.1:853", true), okUpstream("tls://9.9.9.9:853", true)
 	f := newForwarder(bad, good)
 	if _, err := f.Resolve(context.Background(), question("a.example.com."), false); err != nil {
@@ -262,6 +269,7 @@ func TestForwarderFailsOverOnServfail(t *testing.T) {
 // non-validating upstream (here the plaintext fallback) return the forgery
 // the validator refused, and the cache would keep it.
 func TestForwarderStopsOnDNSSECBogus(t *testing.T) {
+	t.Parallel()
 	validating := edeServfailUpstream("tls://192.0.2.1:853", true, dns.ExtendedErrorCodeDNSBogus)
 	plain := okUpstream("udp://198.51.100.1:53", false)
 	f := newForwarder(validating, plain)
@@ -291,6 +299,7 @@ func TestForwarderStopsOnDNSSECBogus(t *testing.T) {
 // A verdict counts only from an authenticated channel. A plaintext upstream's
 // bogus EDE could be forged by anyone on the path to stop the failover.
 func TestForwarderIgnoresBogusFromPlaintext(t *testing.T) {
+	t.Parallel()
 	plain := edeServfailUpstream("udp://198.51.100.1:53", false, dns.ExtendedErrorCodeDNSBogus)
 	good := okUpstream("tls://192.0.2.1:853", true)
 	f := newForwarder(plain, good)
@@ -306,6 +315,7 @@ func TestForwarderIgnoresBogusFromPlaintext(t *testing.T) {
 // Records riding on a bogus SERVFAIL are what failed validation. They must not
 // reach the client or a CNAME chain that finishChain would splice them into.
 func TestForwarderBogusCarriesNoRecords(t *testing.T) {
+	t.Parallel()
 	u := edeServfailUpstream("tls://192.0.2.1:853", true, dns.ExtendedErrorCodeDNSBogus)
 	inner := u.reply
 	u.reply = func(m *dns.Msg) (*dns.Msg, error) {
@@ -332,6 +342,7 @@ func TestForwarderBogusCarriesNoRecords(t *testing.T) {
 // An EDE that is not about DNSSEC is an outage like any other SERVFAIL.
 // Pins existing behaviour: the old code passed this too.
 func TestForwarderFailsOverOnNonDNSSECEDE(t *testing.T) {
+	t.Parallel()
 	bad := edeServfailUpstream("tls://192.0.2.1:853", true, dns.ExtendedErrorCodeNetworkError)
 	good := okUpstream("tls://192.0.2.2:853", true)
 	f := newForwarder(bad, good)
@@ -346,6 +357,7 @@ func TestForwarderFailsOverOnNonDNSSECEDE(t *testing.T) {
 
 // A bogus verdict means the upstream works; it must not show as an error.
 func TestForwarderBogusLeavesStatusAlone(t *testing.T) {
+	t.Parallel()
 	f := newForwarder(edeServfailUpstream("tls://192.0.2.1:853", true, dns.ExtendedErrorCodeDNSKEYMissing),
 		okUpstream("udp://198.51.100.1:53", false))
 	if _, err := f.Resolve(context.Background(), question("forged.example.com."), false); err != nil {
@@ -359,6 +371,7 @@ func TestForwarderBogusLeavesStatusAlone(t *testing.T) {
 }
 
 func TestForwarderDoesNotShareCacheAcrossDO(t *testing.T) {
+	t.Parallel()
 	u := okUpstream("tls://1.1.1.1:853", true)
 	f := newForwarder(u)
 	if _, err := f.Resolve(context.Background(), question("a.example.com."), false); err != nil {
@@ -373,6 +386,7 @@ func TestForwarderDoesNotShareCacheAcrossDO(t *testing.T) {
 }
 
 func TestForwarderForwardsTheDOBit(t *testing.T) {
+	t.Parallel()
 	u := okUpstream("tls://1.1.1.1:853", true)
 	f := newForwarder(u)
 	for _, do := range []bool{false, true} {
@@ -392,6 +406,7 @@ func TestForwarderForwardsTheDOBit(t *testing.T) {
 // The whole point of the exercise: a verdict only counts if the channel that
 // carried it was authenticated.
 func TestForwarderKeepsADFromASecureUpstream(t *testing.T) {
+	t.Parallel()
 	f := newForwarder(adUpstream("tls://1.1.1.1:853", true))
 	m, err := f.Resolve(context.Background(), question("a.example.com."), false)
 	if err != nil {
@@ -403,6 +418,7 @@ func TestForwarderKeepsADFromASecureUpstream(t *testing.T) {
 }
 
 func TestForwarderClearsADFromAPlaintextUpstream(t *testing.T) {
+	t.Parallel()
 	f := newForwarder(adUpstream("udp://192.168.1.1:53", false))
 	m, err := f.Resolve(context.Background(), question("a.example.com."), false)
 	if err != nil {
@@ -415,6 +431,7 @@ func TestForwarderClearsADFromAPlaintextUpstream(t *testing.T) {
 
 // Clearing AD at the source means the cache cannot resurrect it either.
 func TestForwarderClearsADBeforeCaching(t *testing.T) {
+	t.Parallel()
 	u := adUpstream("udp://192.168.1.1:53", false)
 	f := newForwarder(u)
 	if _, err := f.Resolve(context.Background(), question("a.example.com."), false); err != nil {
@@ -435,6 +452,7 @@ func TestForwarderClearsADBeforeCaching(t *testing.T) {
 // KyDNS never lets a client turn off the upstream's validation, and asks for
 // the verdict on every query.
 func TestForwarderQueriesWithCDClearAndADSet(t *testing.T) {
+	t.Parallel()
 	u := okUpstream("tls://1.1.1.1:853", true)
 	f := newForwarder(u)
 	if _, err := f.Resolve(context.Background(), question("a.example.com."), false); err != nil {
@@ -452,6 +470,7 @@ func TestForwarderQueriesWithCDClearAndADSet(t *testing.T) {
 // The escape hatch: a plaintext upstream after an encrypted one still answers,
 // and its answer is honestly unauthenticated.
 func TestForwarderFallsBackToPlaintextWhenConfiguredTo(t *testing.T) {
+	t.Parallel()
 	f := newForwarder(deadUpstream("tls://1.1.1.1:853", true), adUpstream("udp://192.168.1.1:53", false))
 	m, err := f.Resolve(context.Background(), question("a.example.com."), false)
 	if err != nil {
@@ -464,6 +483,7 @@ func TestForwarderFallsBackToPlaintextWhenConfiguredTo(t *testing.T) {
 
 // Without this, a firewall that blocks 853 looks like "the internet is broken".
 func TestForwarderStatus(t *testing.T) {
+	t.Parallel()
 	bad, good := deadUpstream("tls://1.1.1.1:853", true), okUpstream("udp://192.168.1.1:53", false)
 	f := newForwarder(bad, good)
 
@@ -541,6 +561,7 @@ func TestForwarderStatus(t *testing.T) {
 }
 
 func TestForwarderReplace(t *testing.T) {
+	t.Parallel()
 	a := okUpstream("udp://10.0.0.1:53", false)
 	b := okUpstream("udp://10.0.0.2:53", false)
 
@@ -569,6 +590,7 @@ func TestForwarderReplace(t *testing.T) {
 // range on the one-upstream list — a stale index does not just land on a
 // different-but-valid entry, it panics. Meaningful only with -race.
 func TestForwarderReplaceUnderLoad(t *testing.T) {
+	t.Parallel()
 	a := okUpstream("udp://10.0.0.1:53", false)
 	bad := deadUpstream("udp://10.0.0.2:53", false)
 	good := okUpstream("udp://10.0.0.3:53", false)
@@ -596,6 +618,7 @@ func TestForwarderReplaceUnderLoad(t *testing.T) {
 // Replace must close only the upstreams it retires: an in-flight query still
 // using the live ones must not have its connections pulled out from under it.
 func TestForwarderReplaceClosesRetiredUpstreams(t *testing.T) {
+	t.Parallel()
 	a := okUpstream("udp://10.0.0.1:53", false)
 	b := okUpstream("udp://10.0.0.2:53", false)
 	f := newForwarder(a)
@@ -614,6 +637,7 @@ func TestForwarderReplaceClosesRetiredUpstreams(t *testing.T) {
 // settings reload that only touches other fields would produce) must not be
 // closed: its DoT pool is still live and in use.
 func TestForwarderReplaceKeepsCarriedOverUpstream(t *testing.T) {
+	t.Parallel()
 	a := okUpstream("udp://10.0.0.1:53", false)
 	b := okUpstream("udp://10.0.0.2:53", false)
 	f := newForwarder(a, b)
@@ -632,6 +656,7 @@ func TestForwarderReplaceKeepsCarriedOverUpstream(t *testing.T) {
 // wakes, it must check what is live *then*, not what it captured when it was
 // scheduled — otherwise it closes an upstream that is live again.
 func TestForwarderReplaceSkipsUpstreamMadeLiveAgainWhileRetiring(t *testing.T) {
+	t.Parallel()
 	started := make(chan struct{})
 	proceed := make(chan struct{})
 	var startOnce sync.Once

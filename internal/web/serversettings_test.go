@@ -31,6 +31,7 @@ func validForm(csrf string) url.Values {
 }
 
 func TestSettingsPageRendersTheForm(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Config = testConfig()
 	body := page(t, h, "/settings/server", c)
@@ -52,6 +53,7 @@ func TestSettingsPageRendersTheForm(t *testing.T) {
 }
 
 func TestPostServerSettingsSaves(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 
 	form := validForm(csrf)
@@ -79,6 +81,7 @@ func TestPostServerSettingsSaves(t *testing.T) {
 
 // A checkbox that is on must go off when the box is cleared.
 func TestPostServerSettingsClearsCheckbox(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 
 	form := validForm(csrf)
@@ -103,6 +106,7 @@ func TestPostServerSettingsClearsCheckbox(t *testing.T) {
 // Turning on query logging must never start recording client IPs: the two
 // opt-ins are independent, which LOGGING.md promises.
 func TestQueryLoggingDoesNotEnableClientIP(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	form := validForm(csrf)
 	form.Set("log_queries", "on")
@@ -119,6 +123,7 @@ func TestQueryLoggingDoesNotEnableClientIP(t *testing.T) {
 // A rejected save must re-render with the field named and the operator's input
 // still in the boxes, not discard what they typed.
 func TestPostServerSettingsShowsFieldError(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	before, _ := srv.o.Settings.Get()
 
@@ -148,6 +153,7 @@ func TestPostServerSettingsShowsFieldError(t *testing.T) {
 
 // A non-numeric entry is reported against its own field, not silently zeroed.
 func TestPostServerSettingsRejectsNonNumber(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	form := validForm(csrf)
 	form.Set("ttl", "sixty")
@@ -165,6 +171,7 @@ func TestPostServerSettingsRejectsNonNumber(t *testing.T) {
 }
 
 func TestPostServerSettingsAcceptsConfirmedPublicRange(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	form := validForm(csrf)
 	form.Set("allow_query", "192.168.0.0/16\n0.0.0.0/0")
@@ -188,6 +195,7 @@ func TestPostServerSettingsAcceptsConfirmedPublicRange(t *testing.T) {
 // The confirmation authorises exactly the prefix typed into it. Confirming
 // something else must not let a different public range through.
 func TestConfirmationMustMatchThePrefix(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	form := validForm(csrf)
 	form.Set("allow_query", "0.0.0.0/0")
@@ -203,6 +211,7 @@ func TestConfirmationMustMatchThePrefix(t *testing.T) {
 // The warning shows the masked prefix: 192.168.1.99/0 matches everything while
 // reading as a LAN address.
 func TestExposureBannerShowsTheMaskedPrefix(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	form := validForm(csrf)
 	form.Set("allow_query", "192.168.1.99/0")
@@ -220,6 +229,7 @@ func TestExposureBannerShowsTheMaskedPrefix(t *testing.T) {
 }
 
 func TestPostServerSettingsRequiresCSRF(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	form := validForm(csrf)
 	form.Del("csrf_token")
@@ -229,6 +239,7 @@ func TestPostServerSettingsRequiresCSRF(t *testing.T) {
 }
 
 func TestRestartPendingBanner(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.RestartPending = func() []RestartItem {
 		return []RestartItem{{
@@ -248,6 +259,7 @@ func TestRestartPendingBanner(t *testing.T) {
 // The read-only table holds only the keys the config file still owns. The rest
 // live in the database, where showing the file's copy would be a lie.
 func TestConfigTableHoldsOnlyFileOwnedKeys(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Config = testConfig()
 	body := page(t, h, "/settings/server", c)
@@ -278,6 +290,7 @@ func addRecord(t *testing.T, srv *Server, name, rtype, value string) {
 // Renaming the private zone rewrites the operator's records. They see what
 // will change and confirm it before anything is written.
 func TestZoneRenameAsksBeforeMovingRecords(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addRecord(t, srv, "printer.home.arpa.", "A", "10.0.0.5")
 	addRecord(t, srv, "www.home.arpa.", "CNAME", "nas.home.arpa.")
@@ -319,6 +332,7 @@ func TestZoneRenameAsksBeforeMovingRecords(t *testing.T) {
 // Confirming applies the rename: the domain, the record names, and the CNAME
 // targets all land together.
 func TestZoneRenameMovesRecordsOnceConfirmed(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addRecord(t, srv, "printer.home.arpa.", "A", "10.0.0.5")
 	addRecord(t, srv, "www.home.arpa.", "CNAME", "nas.home.arpa.")
@@ -352,6 +366,7 @@ func TestZoneRenameMovesRecordsOnceConfirmed(t *testing.T) {
 
 // A confirmation for one domain must not authorize a different one.
 func TestZoneRenameConfirmationIsForOneDomain(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addRecord(t, srv, "printer.home.arpa.", "A", "10.0.0.5")
 
@@ -370,6 +385,7 @@ func TestZoneRenameConfirmationIsForOneDomain(t *testing.T) {
 // With no records to move, a rename destroys nothing, so it does not stop to
 // ask. Friction with nothing behind it teaches operators to click through.
 func TestZoneRenameWithNoRecordsSavesStraightAway(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 
 	form := validForm(csrf)
@@ -385,6 +401,7 @@ func TestZoneRenameWithNoRecordsSavesStraightAway(t *testing.T) {
 
 // Re-saving the same domain written differently is not a rename.
 func TestZoneRenameIgnoresCaseAndTrailingDot(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addRecord(t, srv, "printer.home.arpa.", "A", "10.0.0.5")
 
@@ -400,6 +417,7 @@ func TestZoneRenameIgnoresCaseAndTrailingDot(t *testing.T) {
 // for the built-in server means an unrelated save switches DHCP off on a LAN
 // that is relying on it.
 func TestPostServerSettingsKeepsTheDHCPConfiguration(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 
 	cur, err := srv.o.Settings.Get()
@@ -432,6 +450,7 @@ func TestPostServerSettingsKeepsTheDHCPConfiguration(t *testing.T) {
 // save must be refused rather than written with seven zeroes — which would
 // switch a running DHCP server off.
 func TestPostServerSettingsRefusesWhenTheCurrentValuesCannotBeRead(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	// Wired but never loaded, which is what liveSettings reports as not ok.
 	st := srv.o.Store

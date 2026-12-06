@@ -48,12 +48,14 @@ func ask(t *testing.T, view, name string, qtype uint16) *dns.Msg {
 }
 
 func TestAnswerReturnsNilOutsideZone(t *testing.T) {
+	t.Parallel()
 	if m := ask(t, "", "example.com.", dns.TypeA); m != nil {
 		t.Fatalf("Answer() = %v for an out-of-zone name, want nil", m)
 	}
 }
 
 func TestAnswerSplitHorizon(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "kypost.home.arpa.", dns.TypeA)
 	if len(m.Answer) != 1 || m.Answer[0].(*dns.A).A.String() != "192.168.1.20" {
 		t.Fatalf("default view answer = %v", m.Answer)
@@ -68,6 +70,7 @@ func TestAnswerSplitHorizon(t *testing.T) {
 }
 
 func TestAnswerNODATA(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "kypost.home.arpa.", dns.TypeAAAA)
 	if m.Rcode != dns.RcodeSuccess {
 		t.Errorf("Rcode = %s, want NOERROR", dns.RcodeToString[m.Rcode])
@@ -84,6 +87,7 @@ func TestAnswerNODATA(t *testing.T) {
 }
 
 func TestAnswerNXDOMAIN(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "nope.home.arpa.", dns.TypeA)
 	if m.Rcode != dns.RcodeNameError {
 		t.Errorf("Rcode = %s, want NXDOMAIN", dns.RcodeToString[m.Rcode])
@@ -94,6 +98,7 @@ func TestAnswerNXDOMAIN(t *testing.T) {
 }
 
 func TestCNAMEChasedInZone(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "mail.home.arpa.", dns.TypeA)
 	if len(m.Answer) != 2 {
 		t.Fatalf("Answer = %v, want CNAME plus the chased A", m.Answer)
@@ -107,6 +112,7 @@ func TestCNAMEChasedInZone(t *testing.T) {
 }
 
 func TestCNAMEOutOfZoneNotChased(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "out.home.arpa.", dns.TypeA)
 	if len(m.Answer) != 1 {
 		t.Fatalf("Answer = %v, want the CNAME alone", m.Answer)
@@ -118,6 +124,7 @@ func TestCNAMEOutOfZoneNotChased(t *testing.T) {
 
 // Asking for the CNAME itself returns just the CNAME, with no chase.
 func TestCNAMEQueryTypeNotChased(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "mail.home.arpa.", dns.TypeCNAME)
 	if len(m.Answer) != 1 {
 		t.Fatalf("Answer = %v, want the CNAME alone for a CNAME query", m.Answer)
@@ -125,6 +132,7 @@ func TestCNAMEQueryTypeNotChased(t *testing.T) {
 }
 
 func TestSOASerialIsGeneration(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "nope.home.arpa.", dns.TypeA)
 	soa := m.Ns[0].(*dns.SOA)
 	if soa.Serial != 7 {
@@ -133,6 +141,7 @@ func TestSOASerialIsGeneration(t *testing.T) {
 }
 
 func TestApexSOAAndNS(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "home.arpa.", dns.TypeSOA)
 	if len(m.Answer) != 1 {
 		t.Fatalf("SOA query answer = %v", m.Answer)
@@ -148,6 +157,7 @@ func TestApexSOAAndNS(t *testing.T) {
 
 // An unsupported type at the apex is NODATA, not a crash.
 func TestApexOtherTypeIsNODATA(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "home.arpa.", dns.TypeMX)
 	if m.Rcode != dns.RcodeSuccess || len(m.Answer) != 0 || len(m.Ns) != 1 {
 		t.Errorf("apex MX = rcode %s answer %v ns %v, want NODATA with SOA",
@@ -156,6 +166,7 @@ func TestApexOtherTypeIsNODATA(t *testing.T) {
 }
 
 func TestReversePerView(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "20.1.168.192.in-addr.arpa.", dns.TypePTR)
 	if len(m.Answer) != 1 {
 		t.Fatalf("PTR answer = %v", m.Answer)
@@ -167,6 +178,7 @@ func TestReversePerView(t *testing.T) {
 
 // A reverse name inside a configured zone with no record is NXDOMAIN.
 func TestReverseInZoneWithoutRecordIsNXDOMAIN(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "99.1.168.192.in-addr.arpa.", dns.TypePTR)
 	if m == nil {
 		t.Fatal("Answer() = nil for a name inside a configured reverse zone")
@@ -179,12 +191,14 @@ func TestReverseInZoneWithoutRecordIsNXDOMAIN(t *testing.T) {
 // An .arpa name outside every configured reverse zone is not ours: it must
 // return nil so the pipeline forwards it rather than answering NXDOMAIN.
 func TestUnconfiguredReverseZoneNotOwned(t *testing.T) {
+	t.Parallel()
 	if m := ask(t, "", "1.2.0.192.in-addr.arpa.", dns.TypePTR); m != nil {
 		t.Fatalf("Answer() = %v for an unconfigured reverse zone, want nil", m)
 	}
 }
 
 func TestTTLApplied(t *testing.T) {
+	t.Parallel()
 	m := ask(t, "", "kypost.home.arpa.", dns.TypeA)
 	if ttl := m.Answer[0].Header().Ttl; ttl != 60 {
 		t.Errorf("TTL = %d, want 60", ttl)
@@ -192,6 +206,7 @@ func TestTTLApplied(t *testing.T) {
 }
 
 func TestOwns(t *testing.T) {
+	t.Parallel()
 	a := authority()
 	for name, want := range map[string]bool{
 		"kypost.home.arpa.":          true,
@@ -210,6 +225,7 @@ func TestOwns(t *testing.T) {
 // A nil snapshot means the first build has not succeeded yet; the handler must
 // forward rather than panic.
 func TestAnswerNilSnapshot(t *testing.T) {
+	t.Parallel()
 	m := authority().Answer(nil, "", dns.Question{
 		Name: "kypost.home.arpa.", Qtype: dns.TypeA, Qclass: dns.ClassINET,
 	})
@@ -222,6 +238,7 @@ func TestAnswerNilSnapshot(t *testing.T) {
 // flight: the query path only loads, so a concurrent writer must never make
 // -race complain, and no reader may ever observe a half-built value.
 func TestAuthoritativeConcurrentSetAndAnswer(t *testing.T) {
+	t.Parallel()
 	a := authority()
 	snap := testSnap(t)
 	var wg sync.WaitGroup
@@ -266,6 +283,7 @@ func TestAuthoritativeConcurrentSetAndAnswer(t *testing.T) {
 // deref here takes the whole process down, since the dns package does not
 // recover handler panics.
 func TestOwnsOnZeroValueAuthoritative(t *testing.T) {
+	t.Parallel()
 	a := &Authoritative{}
 	if got := a.Owns("20.1.168.192.in-addr.arpa."); got {
 		t.Errorf("Owns(%q) = true on a zero-value Authoritative, want false", "20.1.168.192.in-addr.arpa.")
@@ -279,6 +297,7 @@ func TestOwnsOnZeroValueAuthoritative(t *testing.T) {
 // The private domain is editable at runtime, so a rename has to change what
 // the server answers for without a restart.
 func TestSetZoneChangesWhatIsOwned(t *testing.T) {
+	t.Parallel()
 	a := NewAuthoritative("home.arpa.", 60, nil)
 	if !a.Owns("nas.home.arpa.") {
 		t.Fatal("Owns(nas.home.arpa.) = false before the rename")

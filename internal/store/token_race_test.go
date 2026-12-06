@@ -15,6 +15,7 @@ import (
 // that a later reactivation brings back. The hook starts offboarding just before the
 // insert and returns once it has either committed or is queued behind the creation.
 func TestBoundTokenCreationOverlappingOffboardingStaysRevoked(t *testing.T) {
+	t.Parallel()
 	st, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -59,6 +60,7 @@ func TestBoundTokenCreationOverlappingOffboardingStaysRevoked(t *testing.T) {
 }
 
 func TestTokenIssuanceAuthenticatedBeforeRecoveryIsRejected(t *testing.T) {
+	t.Parallel()
 	st, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -99,6 +101,7 @@ func TestTokenIssuanceAuthenticatedBeforeRecoveryIsRejected(t *testing.T) {
 }
 
 func TestTokenInsertTransactionOverlappingRecoveryLeavesNoToken(t *testing.T) {
+	t.Parallel()
 	st, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)

@@ -63,6 +63,7 @@ func replicaOf(t *testing.T, addr string) (http.Handler, string) {
 // derived from the router, so a route added later fails this test rather
 // than silently accepting writes a replica will overwrite on its next pull.
 func TestEveryMutatingRouteIsRefusedOnAReplica(t *testing.T) {
+	t.Parallel()
 	const primary = "10.0.0.2:8443"
 	h, tok := replicaOf(t, primary)
 	tested := 0
@@ -98,6 +99,7 @@ func TestEveryMutatingRouteIsRefusedOnAReplica(t *testing.T) {
 // PathTokens was added by owner answer Q1 A: tokens are node-local, so a
 // replica manages its own. exempt adds only the /api/v1/tokens/ subtree.
 func TestWriteExemptIsExactlyFivePaths(t *testing.T) {
+	t.Parallel()
 	want := map[string]bool{
 		PathReplicaPairPeek: true,
 		PathReplicaJoin:     true,
@@ -113,6 +115,7 @@ func TestWriteExemptIsExactlyFivePaths(t *testing.T) {
 // The three exempt paths reach their handler, both on a mux of this test's own
 // and on the live API.
 func TestExemptPathsPassTheGateOnAReplica(t *testing.T) {
+	t.Parallel()
 	a, tok := replicaAPI(t, "10.0.0.2:8443")
 	mux := http.NewServeMux()
 	for _, p := range []string{PathReplicaPairPeek, PathReplicaJoin, PathReplicaPromote} {
@@ -143,6 +146,7 @@ func TestExemptPathsPassTheGateOnAReplica(t *testing.T) {
 // A replica creates, changes and revokes its own tokens (owner answer Q1 A):
 // they are node-local, so nothing a pull applies can discard the change.
 func TestReplicaManagesItsOwnTokens(t *testing.T) {
+	t.Parallel()
 	h, tok := replicaOf(t, "10.0.0.2:8443")
 	if rec := do(t, h, "POST", PathTokens, tok, `{"label":"agent","scope":"mcp:read"}`); rec.Code != http.StatusCreated {
 		t.Fatalf("POST %s on a replica = %d: %s", PathTokens, rec.Code, rec.Body)
@@ -181,6 +185,7 @@ func TestReplicaManagesItsOwnTokens(t *testing.T) {
 // A route the gate has never heard of must still be refused, or the gate is
 // an enumeration of routes rather than a default-deny.
 func TestUnknownMutatingRouteIsRefusedOnAReplica(t *testing.T) {
+	t.Parallel()
 	a, tok := replicaAPI(t, "10.0.0.2:8443")
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/whatever", func(w http.ResponseWriter, _ *http.Request) {
@@ -194,6 +199,7 @@ func TestUnknownMutatingRouteIsRefusedOnAReplica(t *testing.T) {
 // A path with no route at all is refused too: the gate is outside the mux, so
 // there is no way to reach a write it has not seen.
 func TestUnroutedWriteIsRefusedOnAReplica(t *testing.T) {
+	t.Parallel()
 	a, tok := replicaAPI(t, "10.0.0.2:8443")
 	if rec := do(t, a.Handler(), "POST", "/api/v1/nonexistent", tok, ""); rec.Code != http.StatusConflict {
 		t.Fatalf("POST /api/v1/nonexistent on a replica = %d, want 409", rec.Code)
@@ -204,6 +210,7 @@ func TestUnroutedWriteIsRefusedOnAReplica(t *testing.T) {
 // Task 3 gates the UI's own writes; a browser posting a form must get a page
 // back, never this JSON, so the gate stops at the API prefix.
 func TestWriteGateLeavesTheWebTransportAlone(t *testing.T) {
+	t.Parallel()
 	a, tok := replicaAPI(t, "10.0.0.2:8443")
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, _ *http.Request) {
@@ -218,6 +225,7 @@ func TestWriteGateLeavesTheWebTransportAlone(t *testing.T) {
 // turned away: an anonymous write gets its 401 and learns nothing about where
 // this node's primary lives.
 func TestUnauthenticatedWriteOnAReplicaStillGets401(t *testing.T) {
+	t.Parallel()
 	const primary = "10.0.0.2:8443"
 	a, _ := replicaAPI(t, primary)
 	for _, path := range []string{"/api/v1/services", "/api/v1/nonexistent"} {
@@ -233,6 +241,7 @@ func TestUnauthenticatedWriteOnAReplicaStillGets401(t *testing.T) {
 
 // A replica's dashboard, stats and exports are its own and stay live.
 func TestReadsAreUnaffectedOnAReplica(t *testing.T) {
+	t.Parallel()
 	h, tok := replicaOf(t, "10.0.0.2:8443")
 	for _, method := range []string{"GET", "HEAD"} {
 		if rec := do(t, h, method, "/api/v1/services", tok, ""); rec.Code != http.StatusOK {
@@ -244,6 +253,7 @@ func TestReadsAreUnaffectedOnAReplica(t *testing.T) {
 // Only a replica is refused. Every node reports a role, so "not a replica"
 // has to mean accepted, not "not a role I recognise".
 func TestEveryOtherRoleAcceptsWrites(t *testing.T) {
+	t.Parallel()
 	const body = `{"name":"lan","subnets":["10.0.0.0/24"]}`
 	for _, role := range []string{"primary", "standalone"} {
 		h, tok := newReplicaAPI(t, ReplicaStatus{Role: role})
@@ -259,6 +269,7 @@ func TestEveryOtherRoleAcceptsWrites(t *testing.T) {
 
 // Promotion must take effect on the next request, not the next restart.
 func TestGateReadsTheRolePerRequest(t *testing.T) {
+	t.Parallel()
 	role := "replica"
 	h, tok := newReplicaAPICallback(t, func() ReplicaStatus {
 		return ReplicaStatus{Role: role, PrimaryAddr: "10.0.0.2:8443"}
@@ -330,6 +341,7 @@ const dhcpPatch = `{"dhcp_enabled":true,"dhcp_interface":"eth0",` +
 // /api/v1/settings through so an operator can prepare a standby; the settings
 // service is what holds the write to the eight node-local DHCP fields.
 func TestAReplicaMayPatchTheDHCPSettings(t *testing.T) {
+	t.Parallel()
 	role := roleReplica
 	srv, svc, _ := replicaSettingsAPI(t, &role)
 
@@ -350,6 +362,7 @@ func TestAReplicaMayPatchTheDHCPSettings(t *testing.T) {
 // and one unrelated key is refused whole: neither half may land, or the
 // exemption is not scoped at all.
 func TestAReplicaCannotSmuggleANonDHCPKeyIntoADHCPPatch(t *testing.T) {
+	t.Parallel()
 	role := roleReplica
 	srv, _, st := replicaSettingsAPI(t, &role)
 	// Read through the database, not the in-memory holder: a write that reached
@@ -377,6 +390,7 @@ func TestAReplicaCannotSmuggleANonDHCPKeyIntoADHCPPatch(t *testing.T) {
 // A patch that names no DHCP key at all is the plain case, and is refused for
 // the same reason.
 func TestAReplicaCannotPatchANonDHCPSetting(t *testing.T) {
+	t.Parallel()
 	role := roleReplica
 	srv, _, st := replicaSettingsAPI(t, &role)
 	for _, body := range []string{
@@ -403,6 +417,7 @@ func TestAReplicaCannotPatchANonDHCPSetting(t *testing.T) {
 // TestEveryMutatingRouteIsRefusedOnAReplica cannot cover this: it skips the
 // exempt paths, and PathSettings is now one of them.
 func TestTheRefusedSettingsPatchNamesThePrimary(t *testing.T) {
+	t.Parallel()
 	role := roleReplica
 	srv, _, _ := replicaSettingsAPI(t, &role)
 
@@ -434,6 +449,7 @@ func TestTheRefusedSettingsPatchNamesThePrimary(t *testing.T) {
 // only say it twice: the clause is empty instead. The gate keeps the
 // placeholder, because its sentence is the whole message and stands alone.
 func TestTheRefusalSaysWhereOnceWhenItKnowsNoAddress(t *testing.T) {
+	t.Parallel()
 	if got := ManagedOn(""); got != "" {
 		t.Errorf("ManagedOn with no address = %q, want an empty clause", got)
 	}
@@ -448,6 +464,7 @@ func TestTheRefusalSaysWhereOnceWhenItKnowsNoAddress(t *testing.T) {
 
 // Promotion widens the same endpoint on the next request, not the next restart.
 func TestPromotionRestoresTheFullSettingsPatch(t *testing.T) {
+	t.Parallel()
 	role := roleReplica
 	srv, svc, _ := replicaSettingsAPI(t, &role)
 	if rec := srv.do(t, "PATCH", PathSettings, `{"ttl":120}`); rec.Code != http.StatusConflict {
@@ -466,6 +483,7 @@ func TestPromotionRestoresTheFullSettingsPatch(t *testing.T) {
 // 401 for an anonymous caller used to be decided first. The token check on the
 // handler is what still stops one.
 func TestTheExemptSettingsPatchStillNeedsAToken(t *testing.T) {
+	t.Parallel()
 	role := roleReplica
 	srv, svc, _ := replicaSettingsAPI(t, &role)
 	rec := do(t, srv.h, "PATCH", PathSettings, "", dhcpPatch)
@@ -483,6 +501,7 @@ func TestTheExemptSettingsPatchStillNeedsAToken(t *testing.T) {
 // from the router, so a backup route dropped from routes() would silently stop
 // being covered rather than fail.
 func TestTheBackupMutatingRoutesAreGated(t *testing.T) {
+	t.Parallel()
 	want := map[[2]string]bool{
 		{"POST", "/api/v1/backup/deposit"}:     true,
 		{"POST", "/api/v1/backup/drill"}:       true,

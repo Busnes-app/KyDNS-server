@@ -55,6 +55,7 @@ func lookupA(server, name string) ([]string, error) {
 
 // A DHCP lease resolves over DNS without any manual registration.
 func TestEndToEndLeaseResolves(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	lf := leaseFile(t, dir, "4102444800 aa:bb:cc:dd:ee:01 192.168.1.50 laptop 01:aa")
 	cfg, dnsPort, adminPort := writeConfig(t, dir,
@@ -80,6 +81,7 @@ func TestEndToEndLeaseResolves(t *testing.T) {
 
 // A service outranks a lease with the same name; the lease is shadowed.
 func TestEndToEndServiceShadowsLease(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	lf := leaseFile(t, dir, "4102444800 aa:bb:cc:dd:ee:01 192.168.1.50 kypost 01:aa")
 	cfg, dnsPort, adminPort := writeConfig(t, dir,
@@ -103,6 +105,7 @@ func TestEndToEndServiceShadowsLease(t *testing.T) {
 
 // With no lease file configured, discovery stays off and the server is fine.
 func TestDiscoveryOffByDefault(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cfg, dnsPort, adminPort := writeConfig(t, dir, "")
 	ctx, cancel := context.WithCancel(context.Background())
@@ -117,6 +120,7 @@ func TestDiscoveryOffByDefault(t *testing.T) {
 
 // An unreadable lease file must not stop the server from starting or serving.
 func TestUnreadableLeaseFileDoesNotBreakServing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cfg, dnsPort, adminPort := writeConfig(t, dir,
 		fmt.Sprintf("discovery:\n  dhcp_lease_file: %s\n  interval: 1\n",

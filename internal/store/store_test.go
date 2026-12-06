@@ -24,6 +24,7 @@ func open(t *testing.T) *Store {
 // The database sits beside 0600 keys and tokens and is worth as much, so it and
 // its WAL files must not be world-readable under a 022 umask.
 func TestDatabaseFilesArePrivate(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "kydns.db")
 	s, err := Open(path)
 	if err != nil {
@@ -43,6 +44,7 @@ func TestDatabaseFilesArePrivate(t *testing.T) {
 }
 
 func TestMigrationsAreIdempotent(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	p := filepath.Join(dir, "kydns.db")
 	for i := 0; i < 2; i++ {
@@ -57,6 +59,7 @@ func TestMigrationsAreIdempotent(t *testing.T) {
 // A connection opened after Open, as database/sql does after ErrBadConn, must
 // carry the same pragmas, or it would run without foreign keys.
 func TestFreshConnectionKeepsPragmas(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	s.db.SetMaxIdleConns(0) // every released connection closes; the next query dials anew
 	for _, c := range []struct {
@@ -76,6 +79,7 @@ func TestFreshConnectionKeepsPragmas(t *testing.T) {
 }
 
 func TestViewRoundTrip(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutView(View{Name: "tailnet", Subnets: []string{"100.64.0.0/10"}}); err != nil {
 		t.Fatal(err)
@@ -93,6 +97,7 @@ func TestViewRoundTrip(t *testing.T) {
 }
 
 func TestDuplicateCIDRAcrossViewsRejected(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutView(View{Name: "a", Subnets: []string{"10.0.0.0/8"}}); err != nil {
 		t.Fatal(err)
@@ -104,6 +109,7 @@ func TestDuplicateCIDRAcrossViewsRejected(t *testing.T) {
 }
 
 func TestDeleteViewInUseRejected(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutView(View{Name: "tailnet", Subnets: []string{"100.64.0.0/10"}}); err != nil {
 		t.Fatal(err)
@@ -120,6 +126,7 @@ func TestDeleteViewInUseRejected(t *testing.T) {
 }
 
 func TestServiceRoundTripWithMixedViewTags(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutView(View{Name: "tailnet", Subnets: []string{"100.64.0.0/10"}}); err != nil {
 		t.Fatal(err)
@@ -159,6 +166,7 @@ func TestServiceRoundTripWithMixedViewTags(t *testing.T) {
 }
 
 func TestServiceNotFound(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.Service(404); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Service() error = %v, want ErrNotFound", err)
@@ -166,6 +174,7 @@ func TestServiceNotFound(t *testing.T) {
 }
 
 func TestDuplicateServiceNameRejected(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	svc := Service{Name: "kypost", Addresses: []Address{{Address: "192.168.1.20"}}}
 	if _, err := s.PutService(svc); err != nil {
@@ -179,6 +188,7 @@ func TestDuplicateServiceNameRejected(t *testing.T) {
 // Updating an existing service replaces its addresses and aliases rather than
 // appending, so an edit cannot silently accumulate stale rows.
 func TestPutServiceReplacesChildren(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutService(Service{
 		Name:      "kypost",
@@ -209,6 +219,7 @@ func TestPutServiceReplacesChildren(t *testing.T) {
 }
 
 func TestRecordRoundTripAndDelete(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutRecord(Record{Name: "printer.home.arpa.", Type: "A", Value: "192.168.1.50"})
 	if err != nil {
@@ -235,6 +246,7 @@ func TestRecordRoundTripAndDelete(t *testing.T) {
 // Deleting a service must take its addresses and aliases with it, so an alias
 // name is free for reuse afterwards.
 func TestDeleteServiceCascades(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutService(Service{
 		Name:      "kypost",
@@ -260,6 +272,7 @@ func TestDeleteServiceCascades(t *testing.T) {
 // on open, not fail. This is the first schema change since v1 shipped with
 // live data in it.
 func TestOpenMigratesAnOlderDatabase(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 
 	// Build a v1-shaped services table by hand, with a row in it.
@@ -360,6 +373,7 @@ VALUES ('aa:bb:cc:dd:ee:ff', '192.168.1.50', 'printer', 0, 0)`); err != nil {
 // names every one of them, so a missing ALTER fails Open outright and the
 // daemon does not boot.
 func TestOpenAddsTheDHCPColumnsToAnExistingSettingsTable(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "v3.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -433,6 +447,7 @@ PRAGMA user_version = 3;`); err != nil {
 }
 
 func TestServiceRoundTripsProxyFields(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutService(Service{
 		Name:          "kypost",
@@ -470,6 +485,7 @@ func TestServiceRoundTripsProxyFields(t *testing.T) {
 // set, or none of it does. Force a failure partway through the schema
 // batch by pre-claiming a name one of its later statements needs.
 func TestFreshDatabaseInitIsAtomic(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "torn.db")
 
 	db, err := sql.Open("sqlite", path)
@@ -505,6 +521,7 @@ func TestFreshDatabaseInitIsAtomic(t *testing.T) {
 // ReplaceAll must be all-or-nothing: a document that fails partway through
 // must leave the prior registry untouched, not half-wiped.
 func TestReplaceAllRollsBackOnFailure(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutService(Service{
 		Name:      "keeper",
@@ -535,6 +552,7 @@ func TestReplaceAllRollsBackOnFailure(t *testing.T) {
 // modern shape and prove nothing. The table has to exist in its old shape for
 // the ALTER to be the thing under test.
 func TestOpenAddsTheMACColumnToAnExistingServicesTable(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "v5.db")
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -588,6 +606,7 @@ PRAGMA user_version = 5;`); err != nil {
 }
 
 func TestServiceMACRoundTrips(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutService(Service{
 		Name: "kypost", Addresses: []Address{{Address: "192.168.1.20"}},
@@ -615,6 +634,7 @@ func TestServiceMACRoundTrips(t *testing.T) {
 // A reservation is service configuration: a promoted replica must have it, so
 // unlike the dhcp_* settings it rides the existing cv_services triggers.
 func TestServiceMACBumpsConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutService(Service{Name: "kypost", Addresses: []Address{{Address: "192.168.1.20"}}})
 	if err != nil {
@@ -640,6 +660,7 @@ func TestServiceMACBumpsConfigVersion(t *testing.T) {
 }
 
 func TestOpenNamesTheOwnershipFix(t *testing.T) {
+	t.Parallel()
 	if os.Getuid() == 0 {
 		t.Skip("root can write anywhere")
 	}
@@ -662,6 +683,7 @@ func TestOpenNamesTheOwnershipFix(t *testing.T) {
 // token still has it, so a concurrent change is never undone without a
 // step-up (owner answer Q3 A).
 func TestSetTokenAccessFromIsConditional(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutToken(Token{Label: "hermes", Hash: "h", Scope: ScopeMCPWrite})
 	if err != nil {

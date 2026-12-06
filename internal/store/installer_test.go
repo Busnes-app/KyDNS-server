@@ -21,6 +21,7 @@ func installerBundle(t *testing.T) applysetup.Common {
 	return applysetup.Common{Schema: applysetup.Schema, Service: "kydns", SetupID: "12345678-1234-1234-1234-123456789abc", SSO: &applysetup.SSO{IssuerURL: "https://identity.example", ClientID: "kydns", ClientSecretFile: client, DirectorySecretFile: directory, RedirectURI: "https://dns.example/auth/sso/callback"}, Admins: []applysetup.Identity{{Issuer: "https://identity.example", Subject: "owner", Username: "administrator"}}}
 }
 func TestInstallerOwnershipCheckAndDirectoryFence(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	b := installerBundle(t)
 	ctx := context.Background()
@@ -78,6 +79,7 @@ func TestInstallerOwnershipCheckAndDirectoryFence(t *testing.T) {
 	}
 }
 func TestInstallerPreservesRecoveryAndRefusesForeignConfiguration(t *testing.T) {
+	t.Parallel()
 	for _, foreign := range []bool{false, true} {
 		t.Run(map[bool]string{false: "retained", true: "foreign"}[foreign], func(t *testing.T) {
 			s := open(t)

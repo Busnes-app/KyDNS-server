@@ -3,6 +3,7 @@ package policy
 import "testing"
 
 func TestNormalizeCanonicalizes(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"ads.example":      "ads.example",
 		"ADS.Example":      "ads.example",
@@ -25,6 +26,7 @@ func TestNormalizeCanonicalizes(t *testing.T) {
 }
 
 func TestNormalizeRejectsJunk(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{
 		"", ".", "..", "example..com", "-ads.example", "ads-.example",
 		"ads.example/path", "ads example", "*.example", "192.168.1.1",
@@ -37,6 +39,7 @@ func TestNormalizeRejectsJunk(t *testing.T) {
 }
 
 func TestNormalizeRejectsOverlongNames(t *testing.T) {
+	t.Parallel()
 	long := ""
 	for i := 0; i < 10; i++ {
 		long += "abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz."

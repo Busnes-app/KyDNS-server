@@ -7,6 +7,7 @@ import (
 )
 
 func TestSessionCreateAndGet(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	sess := s.Create()
 	if len(sess.ID) < 32 {
@@ -25,6 +26,7 @@ func TestSessionCreateAndGet(t *testing.T) {
 }
 
 func TestSessionsAreDistinct(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	a, b := s.Create(), s.Create()
 	if a.ID == b.ID || a.CSRF == b.CSRF {
@@ -33,6 +35,7 @@ func TestSessionsAreDistinct(t *testing.T) {
 }
 
 func TestSessionIdleTimeout(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	now := time.Now()
 	s.now = func() time.Time { return now }
@@ -55,6 +58,7 @@ func TestSessionIdleTimeout(t *testing.T) {
 
 // The absolute cap bounds a session even when it is used constantly.
 func TestSessionAbsoluteTimeout(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 4*time.Hour)
 	now := time.Now()
 	s.now = func() time.Time { return now }
@@ -71,6 +75,7 @@ func TestSessionAbsoluteTimeout(t *testing.T) {
 
 // An expired session must be dropped, not merely hidden.
 func TestExpiredSessionIsEvicted(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Minute, time.Hour)
 	now := time.Now()
 	s.now = func() time.Time { return now }
@@ -83,6 +88,7 @@ func TestExpiredSessionIsEvicted(t *testing.T) {
 }
 
 func TestSessionDestroy(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	sess := s.Create()
 	s.Destroy(sess.ID)
@@ -95,6 +101,7 @@ func TestSessionDestroy(t *testing.T) {
 }
 
 func TestValidCSRF(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	sess := s.Create()
 	if !s.ValidCSRF(sess.ID, sess.CSRF) {
@@ -117,6 +124,7 @@ func TestValidCSRF(t *testing.T) {
 }
 
 func TestSessionsConcurrentUse(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	var wg sync.WaitGroup
 	for i := 0; i < 16; i++ {

@@ -52,6 +52,7 @@ func newPolicyServer(t *testing.T, blocked map[string]string) (string, *fakeUpst
 }
 
 func TestBlockedNameReturnsLocalNXDOMAIN(t *testing.T) {
+	t.Parallel()
 	addr, up, _ := newPolicyServer(t, map[string]string{"ads.example.": "steven-black"})
 	m := queryFrom(t, addr, "127.0.0.1", "ads.example.", dns.TypeA)
 	if m.Rcode != dns.RcodeNameError {
@@ -70,6 +71,7 @@ func TestBlockedNameReturnsLocalNXDOMAIN(t *testing.T) {
 }
 
 func TestBlockedAnswerCarriesTheBlockTTL(t *testing.T) {
+	t.Parallel()
 	addr, _, _ := newPolicyServer(t, map[string]string{"ads.example.": "steven-black"})
 	m := queryFrom(t, addr, "127.0.0.1", "ads.example.", dns.TypeA)
 	if len(m.Ns) != 1 {
@@ -85,6 +87,7 @@ func TestBlockedAnswerCarriesTheBlockTTL(t *testing.T) {
 }
 
 func TestUnblockedNameStillForwards(t *testing.T) {
+	t.Parallel()
 	addr, up, _ := newPolicyServer(t, nil)
 	m := queryFrom(t, addr, "127.0.0.1", "example.org.", dns.TypeA)
 	if m.Rcode != dns.RcodeSuccess || len(m.Answer) == 0 {
@@ -98,6 +101,7 @@ func TestUnblockedNameStillForwards(t *testing.T) {
 // A local service is answered authoritatively and the policy is never
 // consulted, so a public list can never blackhole it.
 func TestLocalServiceIsNeverOfferedToThePolicy(t *testing.T) {
+	t.Parallel()
 	addr, _, pol := newPolicyServer(t, map[string]string{"kypost.home.arpa.": "steven-black"})
 	m := queryFrom(t, addr, "127.0.0.1", "kypost.home.arpa.", dns.TypeA)
 	if m.Rcode != dns.RcodeSuccess || len(m.Answer) != 1 {
@@ -112,6 +116,7 @@ func TestLocalServiceIsNeverOfferedToThePolicy(t *testing.T) {
 }
 
 func TestNilPolicyForwardsEverything(t *testing.T) {
+	t.Parallel()
 	h := zone.NewHolder(func() (zone.Input, error) {
 		return zone.Input{Zone: "home.arpa."}, nil
 	}, nil)

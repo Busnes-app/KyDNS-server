@@ -73,6 +73,7 @@ func decodeInto(t *testing.T, rec *httptest.ResponseRecorder, v any) {
 // code. An invite that carries only a code leaves them nothing to compare
 // against, so both must come back from the one call.
 func TestInviteReturnsCodeAndFingerprint(t *testing.T) {
+	t.Parallel()
 	const nodeID = "aa11bb22cc33dd44ee55ff6600778899aa11bb22cc33dd44ee55ff6600778899"
 	api, admin, tok := primaryAPI(t, nodeID)
 
@@ -108,6 +109,7 @@ func TestInviteReturnsCodeAndFingerprint(t *testing.T) {
 // answers, which is exactly what confirming a key prevents. The refusal comes
 // before the mint, so no code is spent on it either.
 func TestInviteIsRefusedWithoutAFingerprint(t *testing.T) {
+	t.Parallel()
 	api, admin, tok := primaryAPI(t, "")
 
 	rec := do(t, api.Handler(), "POST", "/api/v1/replicas/invite", tok, "")
@@ -132,6 +134,7 @@ func TestInviteIsRefusedWithoutAFingerprint(t *testing.T) {
 // holds an address and nothing else, so it cannot reach this daemon's memory
 // at all.
 func TestPeekBodyCannotHoldACode(t *testing.T) {
+	t.Parallel()
 	rt := reflect.TypeOf(peekRequest{})
 	if rt.NumField() != 1 || rt.Field(0).Name != "Address" {
 		t.Fatalf("peekRequest holds more than an address: %v", rt)
@@ -141,6 +144,7 @@ func TestPeekBodyCannotHoldACode(t *testing.T) {
 // Minting is a write. A replica must be sent to its primary, and must not be
 // added to the write gate's exempt set to get there.
 func TestInviteIsRefusedOnAReplica(t *testing.T) {
+	t.Parallel()
 	const primary = "10.0.0.2:8443"
 	api, _, tok := primaryAPI(t, "fp")
 	// The same API, now reporting itself a replica: only the role changes.
@@ -161,6 +165,7 @@ func TestInviteIsRefusedOnAReplica(t *testing.T) {
 
 // Removing a replica is a write too.
 func TestRemoveReplicaIsRefusedOnAReplica(t *testing.T) {
+	t.Parallel()
 	api, _, tok := primaryAPI(t, "fp")
 	api = api.WithReplication(func() ReplicaStatus {
 		return ReplicaStatus{Role: "replica", PrimaryAddr: "10.0.0.2:8443"}
@@ -171,6 +176,7 @@ func TestRemoveReplicaIsRefusedOnAReplica(t *testing.T) {
 }
 
 func TestReplicaRoutesRequireAuth(t *testing.T) {
+	t.Parallel()
 	api, _, _ := primaryAPI(t, "fp")
 	h := api.Handler()
 	for _, r := range [][2]string{
@@ -188,6 +194,7 @@ func TestReplicaRoutesRequireAuth(t *testing.T) {
 // primary's current version minus the one the peer last reported, so it has to
 // be computed from both and never reported as a flat zero.
 func TestListReplicasReportsLagAndLastSync(t *testing.T) {
+	t.Parallel()
 	api, admin, tok := primaryAPI(t, "fp-primary")
 
 	// Real writes, so the version the peers lag behind is a real one.
@@ -276,6 +283,7 @@ func TestListReplicasReportsLagAndLastSync(t *testing.T) {
 // A node with replication wired but no listener has no book to mint from. It
 // must say so rather than hand back an empty code an operator would type in.
 func TestInviteWithoutAReplicationListener(t *testing.T) {
+	t.Parallel()
 	api, admin, tok := primaryAPI(t, "fp")
 	admin.book = nil
 	rec := do(t, api.Handler(), "POST", "/api/v1/replicas/invite", tok, "")
@@ -290,6 +298,7 @@ func TestInviteWithoutAReplicationListener(t *testing.T) {
 // A node with no replication wired at all still answers the list, empty: the
 // screen is reachable everywhere and says "none" rather than erroring.
 func TestListReplicasWithoutReplicationIsEmpty(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	rec := do(t, h, "GET", "/api/v1/replicas", tok, "")
 	if rec.Code != http.StatusOK {
@@ -305,6 +314,7 @@ func TestListReplicasWithoutReplicationIsEmpty(t *testing.T) {
 }
 
 func TestRemoveReplicaDeletesThePeer(t *testing.T) {
+	t.Parallel()
 	api, admin, tok := primaryAPI(t, "fp-primary")
 	if err := admin.st.PairPeer(store.Peer{NodeID: "fp-1", Label: "attic"}); err != nil {
 		t.Fatal(err)
@@ -325,6 +335,7 @@ func TestRemoveReplicaDeletesThePeer(t *testing.T) {
 // RenameReplica trims and validates the label, delegates to the admin, and
 // reports a missing node and a bad label distinctly.
 func TestRenameReplicaValidatesAndDelegates(t *testing.T) {
+	t.Parallel()
 	const nodeID = "aa11bb22cc33dd44ee55ff6600778899aa11bb22cc33dd44ee55ff6600778899"
 	api, admin, _ := primaryAPI(t, nodeID)
 	if err := admin.st.PairPeer(store.Peer{NodeID: nodeID, Label: nodeID[:12], PairedAt: 1}); err != nil {

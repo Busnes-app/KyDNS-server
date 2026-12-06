@@ -55,6 +55,7 @@ func decodeBody(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
 }
 
 func TestBlacklistEndpointsRequireAToken(t *testing.T) {
+	t.Parallel()
 	h, _, _ := newBlacklistAPI(t)
 	for _, c := range []struct{ method, path string }{
 		{"GET", "/api/v1/blacklists/settings"},
@@ -76,6 +77,7 @@ func TestBlacklistEndpointsRequireAToken(t *testing.T) {
 }
 
 func TestSettingsGetAndPatch(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := newBlacklistAPI(t)
 	got := decodeBody(t, do(t, h, "GET", "/api/v1/blacklists/settings", tok, ""))
 	if got["enabled"] != true || got["block_ttl"] != float64(60) {
@@ -98,6 +100,7 @@ func TestSettingsGetAndPatch(t *testing.T) {
 }
 
 func TestListCRUD(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := newBlacklistAPI(t)
 	rec := do(t, h, "POST", "/api/v1/blacklists/lists", tok,
 		`{"name":"custom","url":"https://lists.example/hosts","format":"hosts","enabled":true,"interval_seconds":3600}`)
@@ -139,6 +142,7 @@ func TestListCRUD(t *testing.T) {
 }
 
 func TestRuleCRUDAndConflict(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := newBlacklistAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/blacklists/rules/deny", tok, `{"domain":"Ads.Example."}`); rec.Code != http.StatusCreated {
 		t.Fatalf("POST deny = %d: %s", rec.Code, rec.Body)
@@ -168,6 +172,7 @@ func TestRuleCRUDAndConflict(t *testing.T) {
 }
 
 func TestTestEndpointReportsTheDecision(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := newBlacklistAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/blacklists/rules/deny", tok, `{"domain":"ads.example"}`); rec.Code != http.StatusCreated {
 		t.Fatal(rec.Body)
@@ -186,6 +191,7 @@ func TestTestEndpointReportsTheDecision(t *testing.T) {
 }
 
 func TestRefreshUnknownListIs404(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := newBlacklistAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/blacklists/lists/999/refresh", tok, ""); rec.Code != http.StatusNotFound {
 		t.Errorf("refresh of an unknown id = %d, want 404", rec.Code)
@@ -194,6 +200,7 @@ func TestRefreshUnknownListIs404(t *testing.T) {
 
 // /api/v1/stats must surface the per-list block counters the spec asks for.
 func TestStatsIncludesBlockedCounters(t *testing.T) {
+	t.Parallel()
 	st, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -243,6 +250,7 @@ func TestStatsIncludesBlockedCounters(t *testing.T) {
 
 // With no policy wired the endpoints answer cleanly rather than panicking.
 func TestBlacklistEndpointsWithoutAPolicy(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	if rec := do(t, h, "GET", "/api/v1/blacklists/settings", tok, ""); rec.Code != http.StatusNotFound {
 		t.Errorf("= %d, want 404 when filtering is not wired", rec.Code)

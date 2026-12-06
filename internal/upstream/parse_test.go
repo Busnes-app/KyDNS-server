@@ -6,6 +6,7 @@ import (
 )
 
 func TestParse(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		raw        string
 		transport  Transport
@@ -52,6 +53,7 @@ func TestParse(t *testing.T) {
 // A hostname upstream would need DNS to bootstrap DNS. The error has to say so,
 // because the fix is not obvious.
 func TestParseRejectsHostname(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{"tls://dns.quad9.net:853", "https://cloudflare-dns.com/dns-query", "dns.google:53"} {
 		_, err := Parse(raw)
 		if err == nil {
@@ -65,6 +67,7 @@ func TestParseRejectsHostname(t *testing.T) {
 }
 
 func TestParseRejectsBadInput(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{"", "   ", "1.1.1.1:no", "quic://1.1.1.1:853", "tls://1.1.1.1:99999"} {
 		if _, err := Parse(raw); err == nil {
 			t.Errorf("Parse(%q) error = nil, want a rejection", raw)
@@ -74,6 +77,7 @@ func TestParseRejectsBadInput(t *testing.T) {
 
 // The rejection must name the schemes that would have worked.
 func TestParseUnknownSchemeNamesTheAlternatives(t *testing.T) {
+	t.Parallel()
 	_, err := Parse("quic://1.1.1.1:853")
 	if err == nil {
 		t.Fatal("Parse() error = nil")
@@ -89,6 +93,7 @@ func TestParseUnknownSchemeNamesTheAlternatives(t *testing.T) {
 // Spec.Addr — but Raw kept them verbatim, and String() carries Raw into logs,
 // into LastError, and onto two web pages. Rejecting them closes both halves.
 func TestParseRejectsCredentials(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{
 		"https://user:hunter2@1.1.1.1/dns-query",
 		"tls://user:hunter2@1.1.1.1:853",
@@ -110,6 +115,7 @@ func TestParseRejectsCredentials(t *testing.T) {
 }
 
 func TestTransportSecure(t *testing.T) {
+	t.Parallel()
 	for tr, want := range map[Transport]bool{Plain: false, DoT: true, DoH: true} {
 		if got := tr.Secure(); got != want {
 			t.Errorf("%v.Secure() = %v, want %v", tr, got, want)
@@ -118,6 +124,7 @@ func TestTransportSecure(t *testing.T) {
 }
 
 func TestParseAllStopsAtTheFirstBadEntry(t *testing.T) {
+	t.Parallel()
 	specs, err := ParseAll([]string{"tls://1.1.1.1:853", "udp://192.168.1.1:53"})
 	if err != nil {
 		t.Fatal(err)

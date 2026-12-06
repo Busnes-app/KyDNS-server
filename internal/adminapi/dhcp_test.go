@@ -48,6 +48,7 @@ func newAPIWithDHCP(t *testing.T, run DHCPRunner) (http.Handler, string) {
 // The CLI and the UI read these keys by name, so the wire document has to
 // carry all seven whatever their values are.
 func TestSettingsJSONCarriesDHCPFields(t *testing.T) {
+	t.Parallel()
 	srv, _ := testAPIWithSettings(t)
 
 	rec := srv.do(t, "GET", "/api/v1/settings", "")
@@ -69,6 +70,7 @@ func TestSettingsJSONCarriesDHCPFields(t *testing.T) {
 }
 
 func TestPatchSettingsAppliesDHCPFields(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 
 	rec := srv.do(t, "PATCH", "/api/v1/settings", `{"dhcp_enabled":true,"dhcp_interface":"eth0",
@@ -105,6 +107,7 @@ func TestPatchSettingsAppliesDHCPFields(t *testing.T) {
 // field with no yaml tag decodes from its lowercased Go name, which would
 // blank every dhcp setting on a restore.
 func TestSettingsExportImportRoundTripKeepsDHCP(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 
 	if rec := srv.do(t, "PATCH", "/api/v1/settings", `{"dhcp_enabled":true,"dhcp_interface":"eth0",
@@ -142,6 +145,7 @@ func TestSettingsExportImportRoundTripKeepsDHCP(t *testing.T) {
 // A build with no runner reports not running rather than failing: every test
 // that constructs an API without one still has to work.
 func TestDHCPStatusWithoutARunner(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithDHCP(t, nil)
 
 	rec := do(t, h, "GET", "/api/v1/dhcp/status", tok, "")
@@ -171,6 +175,7 @@ func TestDHCPStatusWithoutARunner(t *testing.T) {
 }
 
 func TestDHCPStatusRunning(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithDHCP(t, fakeRunner{running: true})
 
 	var got struct {
@@ -188,6 +193,7 @@ func TestDHCPStatusRunning(t *testing.T) {
 // "Off" and "refused to start" are different answers, and only the second one
 // has a reason an operator can act on.
 func TestDHCPStatusReportsWhyItIsNotRunning(t *testing.T) {
+	t.Parallel()
 	const reason = "another DHCP server is already answering on this network: 192.168.1.1"
 	h, tok := newAPIWithDHCP(t, fakeRunner{err: errors.New(reason)})
 
@@ -213,6 +219,7 @@ func TestDHCPStatusReportsWhyItIsNotRunning(t *testing.T) {
 // Whether DHCP is running names the network this node serves, so it sits
 // behind the same bearer token as every other endpoint.
 func TestDHCPStatusRequiresAuth(t *testing.T) {
+	t.Parallel()
 	h, _ := newAPIWithDHCP(t, nil)
 
 	if rec := do(t, h, "GET", "/api/v1/dhcp/status", "", ""); rec.Code != http.StatusUnauthorized {
@@ -223,6 +230,7 @@ func TestDHCPStatusRequiresAuth(t *testing.T) {
 // The tab reads unresolved reservations and other DHCP servers from the same
 // request as running/error, so one poll answers everything it shows.
 func TestDHCPStatusReportsProblemsAndForeignServers(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithDHCP(t, fakeRunner{
 		running: true,
 		foreign: []dhcpd.Foreign{
@@ -274,6 +282,7 @@ func TestDHCPStatusReportsProblemsAndForeignServers(t *testing.T) {
 // An interface that cannot serve DHCP is not an error, it is the answer: the
 // tab renders the reason in place of the form.
 func TestDHCPStatusReportsWhyTheInterfaceCannotServeDHCP(t *testing.T) {
+	t.Parallel()
 	srv, _ := testAPIWithSettings(t)
 	// Loopback is never a qualifying DHCP interface, so this asserts the
 	// refusal path rather than depending on the host's interfaces.
@@ -301,6 +310,7 @@ func TestDHCPStatusReportsWhyTheInterfaceCannotServeDHCP(t *testing.T) {
 }
 
 func TestDHCPSuggestRefusesAnInterfaceThatCannotServeDHCP(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 
 	rec := do(t, h, "GET", "/api/v1/dhcp/suggest?interface=lo", tok, "")
@@ -313,6 +323,7 @@ func TestDHCPSuggestRefusesAnInterfaceThatCannotServeDHCP(t *testing.T) {
 }
 
 func TestDHCPSuggestRejectsAnUnknownInterface(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 
 	if rec := do(t, h, "GET", "/api/v1/dhcp/suggest?interface=definitely-not-real0", tok, ""); rec.Code != http.StatusBadRequest {
@@ -326,6 +337,7 @@ func TestDHCPSuggestRejectsAnUnknownInterface(t *testing.T) {
 // Which interfaces exist and what they address names this network, so the
 // prefill sits behind the same bearer token as everything else.
 func TestDHCPSuggestRequiresAuth(t *testing.T) {
+	t.Parallel()
 	h, _ := newAPI(t)
 
 	if rec := do(t, h, "GET", "/api/v1/dhcp/suggest?interface=lo", "", ""); rec.Code != http.StatusUnauthorized {
@@ -336,6 +348,7 @@ func TestDHCPSuggestRequiresAuth(t *testing.T) {
 // The wizard's whole prefill, against a real interface. Skipped where the
 // host has none that can serve DHCP, which is every bridge-mode container.
 func TestDHCPSuggestFillsInTheForm(t *testing.T) {
+	t.Parallel()
 	name := qualifyingInterface(t)
 	h, tok := newAPI(t)
 

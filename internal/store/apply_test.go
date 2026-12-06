@@ -12,6 +12,7 @@ func baseSettings() Settings {
 }
 
 func TestReplicationSnapshotReadsConfigWithoutListBodies(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutSettings(baseSettings()); err != nil {
 		t.Fatal(err)
@@ -51,6 +52,7 @@ func TestReplicationSnapshotReadsConfigWithoutListBodies(t *testing.T) {
 // check sees the row as it would be stored, node-local fields merged in, and a
 // refusal leaves the store as it was.
 func TestApplySnapshotCheckRunsOnMergedRowBeforeWriting(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	local := baseSettings()
 	local.DiscoveryInterval = 45
@@ -85,6 +87,7 @@ func TestApplySnapshotCheckRunsOnMergedRowBeforeWriting(t *testing.T) {
 }
 
 func TestApplySnapshotReplacesRegistry(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutService(Service{Name: "old"}); err != nil {
 		t.Fatal(err)
@@ -108,6 +111,7 @@ func TestApplySnapshotReplacesRegistry(t *testing.T) {
 // The spec's central failure promise: a bad snapshot degrades a replica to
 // stale, never to broken.
 func TestApplySnapshotRollsBackEverythingOnFailure(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutService(Service{Name: "keeper"}); err != nil {
 		t.Fatal(err)
@@ -152,6 +156,7 @@ func TestApplySnapshotRollsBackEverythingOnFailure(t *testing.T) {
 
 // Tokens and the admin account are node-local. A snapshot must not reach them.
 func TestApplySnapshotLeavesTokensAndAdminAlone(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutToken(Token{Label: "cli", Hash: "hash-1"}); err != nil {
 		t.Fatal(err)
@@ -181,6 +186,7 @@ func TestApplySnapshotLeavesTokensAndAdminAlone(t *testing.T) {
 // A list body is node-local: each node downloads its own. Applying a snapshot
 // must not blank out a body this node already has.
 func TestApplySnapshotKeepsLocalListBodies(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistList(BlacklistList{Name: "steven",
 		URL: "https://example.test/hosts", Format: "hosts"})
@@ -233,6 +239,7 @@ func TestApplySnapshotKeepsLocalListBodies(t *testing.T) {
 // is what pins the by-name key, unlike TestApplySnapshotKeepsLocalListBodies
 // above, which reuses the same URL and so would pass under a by-URL key too.
 func TestApplySnapshotClearsBodyWhenURLChanges(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistList(BlacklistList{Name: "steven",
 		URL: "https://old.example/hosts", Format: "hosts"})
@@ -269,6 +276,7 @@ func TestApplySnapshotClearsBodyWhenURLChanges(t *testing.T) {
 // A list absent from the snapshot no longer exists on the primary and must
 // be removed, not left behind as an orphan.
 func TestApplySnapshotDeletesListsAbsentFromSnapshot(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutBlacklistList(BlacklistList{Name: "gone",
 		URL: "https://example.test/gone", Format: "hosts"}); err != nil {
@@ -290,6 +298,7 @@ func TestApplySnapshotDeletesListsAbsentFromSnapshot(t *testing.T) {
 // A list new to this node has never been downloaded here, so it must start
 // with no body rather than inheriting one from an unrelated existing row.
 func TestApplySnapshotNewListStartsWithEmptyBody(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	err := s.ApplySnapshot(SnapshotInput{
 		Settings: baseSettings(),
@@ -314,6 +323,7 @@ func TestApplySnapshotNewListStartsWithEmptyBody(t *testing.T) {
 // Blacklist settings and rules are replicated too, not just visited on the
 // failure path.
 func TestApplySnapshotAppliesBlacklistSettingsAndRules(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	err := s.ApplySnapshot(SnapshotInput{
 		Settings:  baseSettings(),
@@ -345,6 +355,7 @@ func TestApplySnapshotAppliesBlacklistSettingsAndRules(t *testing.T) {
 // forwarding a pulled document verbatim, or a primary's own DHCP config
 // arriving inside a snapshot pulled for an unrelated replicated change).
 func TestApplySnapshotPreservesNodeLocalSettings(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	local := baseSettings()
 	local.DHCPLeaseFile = "/var/lib/dhcp/dhcpd.leases"

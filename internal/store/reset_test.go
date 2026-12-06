@@ -12,6 +12,7 @@ import (
 // ResetAdmin is the recovery path: new password, SSO unlinked and off, and
 // every earlier session void, all at once.
 func TestResetAdminUnlinksSSOAndVoidsSessions(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.SetAdminPassword("$argon2id$old"); err != nil {
 		t.Fatal(err)
@@ -48,6 +49,7 @@ func TestResetAdminUnlinksSSOAndVoidsSessions(t *testing.T) {
 }
 
 func TestResetAdminCreatesAMissingAdmin(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.ResetAdmin("$argon2id$new", time.Now()); err != nil {
 		t.Fatal(err)
@@ -59,6 +61,7 @@ func TestResetAdminCreatesAMissingAdmin(t *testing.T) {
 
 // A database from before sessions_not_before gains the column on Open.
 func TestOpenAddsSessionsNotBefore(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "kydns.db")
 	s, err := Open(path)
 	if err != nil {
@@ -91,6 +94,7 @@ func TestOpenAddsSessionsNotBefore(t *testing.T) {
 }
 
 func TestResetGenerationAlwaysAdvances(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	at := time.UnixMilli(1700000000123)
 	for i, when := range []time.Time{at, at, at.Add(-time.Hour)} {
@@ -120,6 +124,7 @@ func migrationIndex(t *testing.T, column string) int {
 // Agent tokens live in the tokens table, so the admin reset revokes them with
 // the admin tokens.
 func TestResetAdminRevokesAgentTokens(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutToken(Token{Label: "agent", Hash: "h1", Scope: ScopeMCPWrite, QueryLog: true}); err != nil {
 		t.Fatal(err)
@@ -134,6 +139,7 @@ func TestResetAdminRevokesAgentTokens(t *testing.T) {
 
 // A database from before token scopes gains them, and its tokens stay admin tokens.
 func TestOpenAddsTokenScope(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "kydns.db")
 	s, err := Open(path)
 	if err != nil {
@@ -171,6 +177,7 @@ func TestOpenAddsTokenScope(t *testing.T) {
 // A routine password change ends every session and the tokens a password
 // session could mint, and keeps what belongs to an SSO identity.
 func TestChangeAdminPasswordKeepsIdentityBoundTokens(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.ChangeAdminPassword("", "$argon2id$new", time.UnixMilli(0), time.Now()); err == nil {
 		t.Fatal("changed a password before there was one")
@@ -214,6 +221,7 @@ func TestChangeAdminPasswordKeepsIdentityBoundTokens(t *testing.T) {
 // A link whose callback was in flight across a recovery reset must not land:
 // it would restore an identity, and SSO, the reset just removed.
 func TestLinkStartedBeforeAResetDoesNotLand(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.SetAdminPassword("$argon2id$old"); err != nil {
 		t.Fatal(err)

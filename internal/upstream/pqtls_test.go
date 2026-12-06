@@ -15,6 +15,7 @@ import (
 // TLS 1.3 handshake offers and negotiates X25519MLKEM768 with capable peers,
 // both normally and under the strong-crypto profile (GODEBUG=fips140=on).
 func TestOutboundTLSNegotiatesHybrid(t *testing.T) {
+	t.Parallel()
 	t.Run("tlsConfig", func(t *testing.T) {
 		cert, pool := testCert(t)
 		ln, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})

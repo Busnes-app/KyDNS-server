@@ -216,6 +216,7 @@ func rowFor(t *testing.T, body, needle string) string {
 }
 
 func TestPrimaryReplicasScreenListsPeers(t *testing.T) {
+	t.Parallel()
 	h, _, _, c, _, _ := primaryWeb(t)
 	rec := get(t, h, "/replication", c)
 	if rec.Code != http.StatusOK {
@@ -256,6 +257,7 @@ func TestPrimaryReplicasScreenListsPeers(t *testing.T) {
 }
 
 func TestRemoveControlUnpairsThatPeer(t *testing.T) {
+	t.Parallel()
 	h, admin, _, c, csrf, _ := primaryWeb(t)
 	rec := postForm(t, h, "/replication/remove", url.Values{
 		"csrf_token": {csrf}, "node_id": {peerTwoID},
@@ -269,6 +271,7 @@ func TestRemoveControlUnpairsThatPeer(t *testing.T) {
 }
 
 func TestReplicaScreenNamesItsPrimaryAndSyncAge(t *testing.T) {
+	t.Parallel()
 	fp := thisFingerprint
 	st := &ReplicaStatus{Role: roleReplica, PrimaryAddr: replicaPrimaryAddr}
 	h, _, c, _, _ := replicationWeb(t, st, &fp, nil, &fakePromoter{status: st})
@@ -302,6 +305,7 @@ var (
 )
 
 func TestInviteDisplaysCodeAndFingerprintTogether(t *testing.T) {
+	t.Parallel()
 	h, _, fp, c, csrf, logs := primaryWeb(t)
 
 	rec := postForm(t, h, "/replication/invite", url.Values{"csrf_token": {csrf}}, c)
@@ -368,6 +372,7 @@ const (
 )
 
 func TestPromoteButtonCarriesTheWarning(t *testing.T) {
+	t.Parallel()
 	fp := thisFingerprint
 	st := &ReplicaStatus{Role: roleReplica, PrimaryAddr: replicaPrimaryAddr, LastSyncUnix: time.Now().Unix()}
 	prom := &fakePromoter{status: st}
@@ -423,6 +428,7 @@ func TestPromoteButtonCarriesTheWarning(t *testing.T) {
 // reserved. Anywhere else and the gate refuses it with 409, in the outage it
 // exists for.
 func TestPromoteIsRegisteredAtTheReservedPathAndNotRefused(t *testing.T) {
+	t.Parallel()
 	fp := thisFingerprint
 	st := &ReplicaStatus{Role: roleReplica, PrimaryAddr: replicaPrimaryAddr, LastSyncUnix: time.Now().Unix()}
 	prom := &fakePromoter{status: st}
@@ -452,6 +458,7 @@ func joiningWeb(t *testing.T, paired bool) (http.Handler, *Server, *fakeJoiner, 
 }
 
 func TestUnpairedReplicaOffersThePairingForm(t *testing.T) {
+	t.Parallel()
 	h, _, _, c, _ := joiningWeb(t, false)
 	body := get(t, h, "/replication", c).Body.String()
 
@@ -475,6 +482,7 @@ func TestUnpairedReplicaOffersThePairingForm(t *testing.T) {
 }
 
 func TestPairingUsesTheConfiguredAddressAndAsksForARestart(t *testing.T) {
+	t.Parallel()
 	h, _, j, c, csrf := joiningWeb(t, false)
 	rec := postForm(t, h, PathJoin, url.Values{
 		"csrf_token": {csrf}, "code": {inviteCode}, "fingerprint": {otherFingerprint},
@@ -498,6 +506,7 @@ func TestPairingUsesTheConfiguredAddressAndAsksForARestart(t *testing.T) {
 }
 
 func TestPairingRefusesAMismatchedFingerprint(t *testing.T) {
+	t.Parallel()
 	h, _, _, c, csrf := joiningWeb(t, false)
 	rec := postForm(t, h, PathJoin, url.Values{
 		"csrf_token": {csrf}, "code": {inviteCode}, "fingerprint": {thisFingerprint},
@@ -517,6 +526,7 @@ func TestPairingRefusesAMismatchedFingerprint(t *testing.T) {
 }
 
 func TestPairingRequiresAFingerprint(t *testing.T) {
+	t.Parallel()
 	h, _, j, c, csrf := joiningWeb(t, false)
 	rec := postForm(t, h, PathJoin, url.Values{
 		"csrf_token": {csrf}, "code": {inviteCode}, "fingerprint": {"  "},
@@ -532,6 +542,7 @@ func TestPairingRequiresAFingerprint(t *testing.T) {
 }
 
 func TestRepairingAPairedReplicaNeedsConfirmation(t *testing.T) {
+	t.Parallel()
 	h, _, j, c, csrf := joiningWeb(t, true)
 
 	rec := postForm(t, h, PathJoin, url.Values{
@@ -563,6 +574,7 @@ func TestRepairingAPairedReplicaNeedsConfirmation(t *testing.T) {
 // hold: registered anywhere else, the gate answers the form with 409 and the
 // node can never pair.
 func TestJoinIsRegisteredAtTheReservedPathAndNotRefused(t *testing.T) {
+	t.Parallel()
 	h, srv, j, c, csrf := joiningWeb(t, false)
 
 	if routes := registeredPostRoutes(t, srv); !slices.Contains(routes, PathJoin) {
@@ -582,6 +594,7 @@ func TestJoinIsRegisteredAtTheReservedPathAndNotRefused(t *testing.T) {
 // A replica with no pairing surface wired is a node with no replication
 // identity: it must say so rather than render a form that cannot work.
 func TestPairingFormAbsentWithNoJoinerWired(t *testing.T) {
+	t.Parallel()
 	fp := thisFingerprint
 	st := &ReplicaStatus{Role: roleReplica, PrimaryAddr: replicaPrimaryAddr}
 	h, _, c, csrf, _ := replicationWeb(t, st, &fp, nil, &fakePromoter{status: st})
@@ -598,6 +611,7 @@ func TestPairingFormAbsentWithNoJoinerWired(t *testing.T) {
 }
 
 func TestStandaloneNodeHidesTheScreen(t *testing.T) {
+	t.Parallel()
 	fp := ""
 	for _, st := range []*ReplicaStatus{nil, {Role: "standalone"}} {
 		h, _, c, csrf, _ := replicationWeb(t, st, &fp, nil, nil)
@@ -644,6 +658,7 @@ func dashboardReplication(t *testing.T, h http.Handler, c *http.Cookie) (string,
 }
 
 func TestDashboardLineNamesTheRoleAndPeerCount(t *testing.T) {
+	t.Parallel()
 	h, _, _, c, _, _ := primaryWeb(t)
 	role, detail := dashboardReplication(t, h, c)
 	if role != "primary" {
@@ -655,6 +670,7 @@ func TestDashboardLineNamesTheRoleAndPeerCount(t *testing.T) {
 }
 
 func TestDashboardLineOnAReplicaShowsSyncAge(t *testing.T) {
+	t.Parallel()
 	fp := thisFingerprint
 	st := &ReplicaStatus{Role: roleReplica, PrimaryAddr: replicaPrimaryAddr}
 	h, _, c, _, _ := replicationWeb(t, st, &fp, nil, &fakePromoter{status: st})
@@ -673,6 +689,7 @@ func TestDashboardLineOnAReplicaShowsSyncAge(t *testing.T) {
 // A standalone node has no role to report, so the line is absent rather than
 // present and empty.
 func TestDashboardHasNoReplicationLineWhenStandalone(t *testing.T) {
+	t.Parallel()
 	h, _ := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -683,6 +700,7 @@ func TestDashboardHasNoReplicationLineWhenStandalone(t *testing.T) {
 
 // The rename control relabels exactly that peer and redirects back.
 func TestRenameControlRelabelsThatPeer(t *testing.T) {
+	t.Parallel()
 	h, admin, _, c, csrf, _ := primaryWeb(t)
 	rec := postForm(t, h, "/replication/rename", url.Values{
 		"csrf_token": {csrf}, "node_id": {peerTwoID}, "label": {"Kitchen Pi"},

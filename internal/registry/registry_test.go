@@ -23,6 +23,7 @@ func newRegistry(t *testing.T) (*Registry, *int) {
 }
 
 func TestPutServiceNormalizesAndRebuilds(t *testing.T) {
+	t.Parallel()
 	r, rebuilds := newRegistry(t)
 	id, err := r.PutService(store.Service{
 		Name:      "KyPost",
@@ -47,6 +48,7 @@ func TestPutServiceNormalizesAndRebuilds(t *testing.T) {
 }
 
 func TestPutServiceRejectsBadInput(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	cases := map[string]store.Service{
 		"empty name":     {Addresses: []store.Address{{Address: "192.168.1.20"}}},
@@ -68,6 +70,7 @@ func TestPutServiceRejectsBadInput(t *testing.T) {
 
 // A rejected write must not leave a rebuild behind.
 func TestFailedWriteDoesNotRebuild(t *testing.T) {
+	t.Parallel()
 	r, rebuilds := newRegistry(t)
 	if _, err := r.PutService(store.Service{Name: "bad_name"}); err == nil {
 		t.Fatal("want validation error")
@@ -78,6 +81,7 @@ func TestFailedWriteDoesNotRebuild(t *testing.T) {
 }
 
 func TestPutViewValidatesCIDRs(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if err := r.PutView(store.View{Name: "tailnet", Subnets: []string{"100.64.0.0/10"}}); err != nil {
 		t.Fatal(err)
@@ -95,6 +99,7 @@ func TestPutViewValidatesCIDRs(t *testing.T) {
 
 // An unmasked CIDR is stored masked, so the matcher and the UI agree.
 func TestPutViewMasksCIDRs(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if err := r.PutView(store.View{Name: "lan", Subnets: []string{"192.168.1.5/24"}}); err != nil {
 		t.Fatal(err)
@@ -109,6 +114,7 @@ func TestPutViewMasksCIDRs(t *testing.T) {
 }
 
 func TestDeleteViewInUse(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if err := r.PutView(store.View{Name: "tailnet", Subnets: []string{"100.64.0.0/10"}}); err != nil {
 		t.Fatal(err)
@@ -125,6 +131,7 @@ func TestDeleteViewInUse(t *testing.T) {
 }
 
 func TestPutRecordValidates(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if _, err := r.PutRecord(store.Record{Name: "printer.home.arpa.", Type: "A", Value: "192.168.1.50"}); err != nil {
 		t.Fatal(err)
@@ -145,6 +152,7 @@ func TestPutRecordValidates(t *testing.T) {
 }
 
 func TestPutRecordAcceptsPTRInArpa(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if _, err := r.PutRecord(store.Record{
 		Name: "50.1.168.192.in-addr.arpa.", Type: "PTR", Value: "printer.home.arpa.",
@@ -154,6 +162,7 @@ func TestPutRecordAcceptsPTRInArpa(t *testing.T) {
 }
 
 func TestTokenLifecycle(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	plaintext, err := r.CreateToken("laptop")
 	if err != nil {
@@ -192,6 +201,7 @@ func TestTokenLifecycle(t *testing.T) {
 
 // Two tokens must both work; authentication scans every stored hash.
 func TestMultipleTokens(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	a, err := r.CreateToken("a")
 	if err != nil {
@@ -207,6 +217,7 @@ func TestMultipleTokens(t *testing.T) {
 }
 
 func TestPutServiceValidatesProxy(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 
 	// Routing on with nowhere to route is the one invalid combination the
@@ -245,6 +256,7 @@ func TestPutServiceValidatesProxy(t *testing.T) {
 // The rebuild after a replace is what stops DNS serving stale data; a
 // successful import must trigger it exactly once.
 func TestReplaceAllRebuildsOnce(t *testing.T) {
+	t.Parallel()
 	r, rebuilds := newRegistry(t)
 	if _, err := r.PutService(store.Service{
 		Name: "keeper", Addresses: []store.Address{{Address: "192.168.1.9"}},
@@ -266,6 +278,7 @@ func TestReplaceAllRebuildsOnce(t *testing.T) {
 // A rejected replace must not rebuild, or a bad import would still flip DNS
 // over to a half-applied snapshot.
 func TestReplaceAllValidationFailureDoesNotRebuild(t *testing.T) {
+	t.Parallel()
 	r, rebuilds := newRegistry(t)
 	err := r.ReplaceAll(nil, []store.Service{
 		{Name: "bad_name", Addresses: []store.Address{{Address: "192.168.1.30"}}},
@@ -282,6 +295,7 @@ func TestReplaceAllValidationFailureDoesNotRebuild(t *testing.T) {
 // a hand-edited YAML with mixed case or stray whitespace would store names
 // that don't match how DNS queries and the zone build normalize theirs.
 func TestReplaceAllNormalizes(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if err := r.ReplaceAll(
 		[]store.View{{Name: "Tailnet", Subnets: []string{"100.64.0.0/10"}}},
@@ -321,6 +335,7 @@ func TestReplaceAllNormalizes(t *testing.T) {
 }
 
 func TestPutServiceNormalizesMAC(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	id, err := r.PutService(store.Service{
 		Name:      "kypost",
@@ -340,6 +355,7 @@ func TestPutServiceNormalizesMAC(t *testing.T) {
 }
 
 func TestPutServiceRejectsAMalformedMAC(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	_, err := r.PutService(store.Service{
 		Name: "kypost", Addresses: []store.Address{{Address: "192.168.1.20"}},
@@ -352,6 +368,7 @@ func TestPutServiceRejectsAMalformedMAC(t *testing.T) {
 }
 
 func TestPutServiceRejectsADuplicateMAC(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if _, err := r.PutService(store.Service{
 		Name: "one", Addresses: []store.Address{{Address: "192.168.1.20"}},
@@ -370,6 +387,7 @@ func TestPutServiceRejectsADuplicateMAC(t *testing.T) {
 }
 
 func TestPutServiceAllowsManyServicesWithNoMAC(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	for _, n := range []string{"one", "two", "three"} {
 		if _, err := r.PutService(store.Service{
@@ -381,6 +399,7 @@ func TestPutServiceAllowsManyServicesWithNoMAC(t *testing.T) {
 }
 
 func TestPutServiceKeepsItsOwnMACOnUpdate(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	id, err := r.PutService(store.Service{
 		Name: "one", Addresses: []store.Address{{Address: "192.168.1.20"}},
@@ -402,6 +421,7 @@ func TestPutServiceKeepsItsOwnMACOnUpdate(t *testing.T) {
 // macUnique's own empty-MAC guard, not PutService's, is what lets an import
 // document contain any number of unreserved services.
 func TestReplaceAllAllowsManyServicesWithNoMAC(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if err := r.ReplaceAll(nil, []store.Service{
 		{Name: "one", Addresses: []store.Address{{Address: "192.168.1.20"}}},
@@ -424,6 +444,7 @@ func TestReplaceAllAllowsManyServicesWithNoMAC(t *testing.T) {
 // about to wipe. Every imported service arrives with ID 0, which is exactly
 // the case an "is this me?" check by ID gets wrong.
 func TestReplaceAllRejectsADuplicateMACInTheDocument(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	err := r.ReplaceAll(nil, []store.Service{
 		{Name: "one", Addresses: []store.Address{{Address: "192.168.1.20"}}, MAC: "aa:bb:cc:dd:ee:ff"},
@@ -439,6 +460,7 @@ func TestReplaceAllRejectsADuplicateMACInTheDocument(t *testing.T) {
 // services it is replacing, so re-importing an export must not collide with
 // the rows it is about to delete.
 func TestReplaceAllAcceptsAMACAlreadyInTheStore(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if _, err := r.PutService(store.Service{
 		Name: "one", Addresses: []store.Address{{Address: "192.168.1.20"}},
@@ -456,6 +478,7 @@ func TestReplaceAllAcceptsAMACAlreadyInTheStore(t *testing.T) {
 // A CNAME stands alone at its name and view. Storing a conflict would make
 // every later zone rebuild fail and stop the next start.
 func TestPutRecordRefusesCNAMEConflicts(t *testing.T) {
+	t.Parallel()
 	r, rebuilds := newRegistry(t)
 	put := func(rec store.Record) error { _, err := r.PutRecord(rec); return err }
 	if err := put(store.Record{Name: "mail.home.arpa.", Type: "A", Value: "192.168.1.20"}); err != nil {
@@ -497,6 +520,7 @@ func TestPutRecordRefusesCNAMEConflicts(t *testing.T) {
 // still holds one from before the check existed (the zone build serves the
 // first CNAME), so ValidateDocument, which a replica runs, lets it through.
 func TestReplaceAllRefusesCNAMEConflictsAReplicaFollows(t *testing.T) {
+	t.Parallel()
 	recs := []store.Record{
 		{Name: "mail.home.arpa.", Type: "A", Value: "192.168.1.20"},
 		{Name: "mail.home.arpa.", Type: "CNAME", Value: "nas.home.arpa."},
@@ -513,6 +537,7 @@ func TestReplaceAllRefusesCNAMEConflictsAReplicaFollows(t *testing.T) {
 
 // An A record holding an IPv6 address is served as 0.0.0.0.
 func TestPutRecordMatchesAddressFamily(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	for _, rec := range []store.Record{
 		{Name: "a.home.arpa.", Type: "A", Value: "fd00::5"},
@@ -529,6 +554,7 @@ func TestPutRecordMatchesAddressFamily(t *testing.T) {
 
 // Two racing adds at one name, an A and a CNAME, must not both land.
 func TestConcurrentRecordAddsCannotBothPassTheCNAMECheck(t *testing.T) {
+	t.Parallel()
 	for range 20 {
 		r, _ := newRegistry(t)
 		var wg sync.WaitGroup
@@ -548,6 +574,7 @@ func TestConcurrentRecordAddsCannotBothPassTheCNAMECheck(t *testing.T) {
 // A primary that stored a mismatched A record before the check existed must
 // not stop its replicas following it.
 func TestValidateDocumentStillAcceptsAStoredMismatchedAddress(t *testing.T) {
+	t.Parallel()
 	if _, _, _, err := ValidateDocument("home.arpa.", nil, nil, []store.Record{
 		{Name: "a.home.arpa.", Type: "A", Value: "fd00::5"},
 	}); err != nil {
@@ -558,6 +585,7 @@ func TestValidateDocumentStillAcceptsAStoredMismatchedAddress(t *testing.T) {
 // An alias that is another service's name, or a name that is another
 // service's alias, would leave one of the two silently shadowed in the zone.
 func TestServiceNameAndAliasCannotCollide(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	if _, err := r.PutService(store.Service{Name: "nas", Aliases: []string{"files"}, Addresses: []store.Address{{Address: "192.168.1.10"}}}); err != nil {
 		t.Fatal(err)
@@ -583,6 +611,7 @@ func TestServiceNameAndAliasCannotCollide(t *testing.T) {
 // nothing (the zone picks per view), so it is allowed; once both answer in
 // one view, including through untagged addresses, it is refused.
 func TestNameAliasCollisionIsPerView(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	for _, v := range []string{"lan", "iot"} {
 		if err := r.PutView(store.View{Name: v, Subnets: []string{map[string]string{"lan": "192.168.1.0/24", "iot": "192.168.50.0/24"}[v]}}); err != nil {
@@ -604,6 +633,7 @@ func TestNameAliasCollisionIsPerView(t *testing.T) {
 
 // A replace import is checked the same way.
 func TestReplaceImportRefusesANameAliasCollision(t *testing.T) {
+	t.Parallel()
 	r, _ := newRegistry(t)
 	err := r.ReplaceAll(nil, []store.Service{
 		{Name: "nas", Addresses: []store.Address{{Address: "192.168.1.10"}}},

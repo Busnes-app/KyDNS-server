@@ -32,6 +32,7 @@ type tlsPeerFixture struct {
 // The peer runs outside the selected process profile. Otherwise its own TLS
 // signing policy could refuse a weak key before the client policy is exercised.
 func TestStrongTLSPeerHelper(t *testing.T) {
+	t.Parallel()
 	file := os.Getenv("KYDNS_TEST_TLS_PEER")
 	if file == "" {
 		return
@@ -78,6 +79,7 @@ func TestStrongTLSPeerHelper(t *testing.T) {
 }
 
 func TestStrongTLSUpstreams(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name               string
 		leafBits, rootBits int

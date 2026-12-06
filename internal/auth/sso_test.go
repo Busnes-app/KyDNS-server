@@ -63,6 +63,7 @@ func testOIDCServer(t *testing.T, clientID, nonce string, claims map[string]any,
 }
 
 func TestGeneratePKCEAndState(t *testing.T) {
+	t.Parallel()
 	verifier, challenge, err := GeneratePKCE()
 	if err != nil {
 		t.Fatalf("GeneratePKCE() error = %v", err)
@@ -84,6 +85,7 @@ func TestGeneratePKCEAndState(t *testing.T) {
 }
 
 func TestSSOAuthURLAndExchangeCode(t *testing.T) {
+	t.Parallel()
 	mockServer := testOIDCServer(t, "kydns-client", "nonce123", map[string]any{
 		"sub": "user-uuid-12345", "username": "admin_yoshi", "email": "admin@example.com", "role": "admin",
 	})
@@ -108,6 +110,7 @@ func TestSSOAuthURLAndExchangeCode(t *testing.T) {
 }
 
 func TestExchangeCodeRejectsWrongNonce(t *testing.T) {
+	t.Parallel()
 	mockServer := testOIDCServer(t, "kydns-client", "issued-nonce", map[string]any{"sub": "user-1"})
 	client := NewSSOClient(mockServer.URL, "kydns-client", "")
 	client.HTTPClient = mockServer.Client()
@@ -117,6 +120,7 @@ func TestExchangeCodeRejectsWrongNonce(t *testing.T) {
 }
 
 func TestExchangeCodeRejectsInvalidSignature(t *testing.T) {
+	t.Parallel()
 	mockServer := testOIDCServer(t, "kydns-client", "nonce", map[string]any{"sub": "user-1"}, true)
 	client := NewSSOClient(mockServer.URL, "kydns-client", "")
 	client.HTTPClient = mockServer.Client()
@@ -126,6 +130,7 @@ func TestExchangeCodeRejectsInvalidSignature(t *testing.T) {
 }
 
 func TestAuthentikOIDCDiscoveryAndGroups(t *testing.T) {
+	t.Parallel()
 	mockServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/.well-known/openid-configuration":
@@ -184,6 +189,7 @@ func TestAuthentikOIDCDiscoveryAndGroups(t *testing.T) {
 // Authentik publishes its issuer with a trailing slash. go-oidc compares the
 // issuer exactly, so the slash the operator typed must survive.
 func TestIssuerWithTrailingSlashIsKept(t *testing.T) {
+	t.Parallel()
 	var srv *httptest.Server
 	srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/application/o/kydns/.well-known/openid-configuration" {
@@ -211,6 +217,7 @@ func TestIssuerWithTrailingSlashIsKept(t *testing.T) {
 // published one by exactly that. Either way round it still signs in; any other
 // difference is still an issuer mismatch.
 func TestIssuerDifferingOnlyByATrailingSlashIsAccepted(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ published, configured string }{
 		{"/app", "/app/"}, {"/app/", "/app"},
 	} {

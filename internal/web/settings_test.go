@@ -15,6 +15,7 @@ import (
 )
 
 func TestViewCreateAndList(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/settings/views/new", url.Values{
 		"name": {"tailnet"}, "subnets": {"100.64.0.0/10"}, "csrf_token": {csrf},
@@ -30,6 +31,7 @@ func TestViewCreateAndList(t *testing.T) {
 
 // Condition 2 of the banner, rendered inline where the operator is standing.
 func TestUnreachableViewFlaggedInline(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	setAllowTailscale(t, srv, false)
 	postForm(t, h, "/settings/views/new", url.Values{
@@ -45,6 +47,7 @@ func TestUnreachableViewFlaggedInline(t *testing.T) {
 }
 
 func TestReachableViewNotFlagged(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	setAllowTailscale(t, srv, true)
 	postForm(t, h, "/settings/views/new", url.Values{
@@ -56,6 +59,7 @@ func TestReachableViewNotFlagged(t *testing.T) {
 }
 
 func TestViewShowsReferenceCount(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addView(t, srv, "tailnet", "100.64.0.0/10")
 	postForm(t, h, "/services/new", url.Values{
@@ -72,6 +76,7 @@ func TestViewShowsReferenceCount(t *testing.T) {
 }
 
 func TestDeleteViewInUseShowsError(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	postForm(t, h, "/settings/views/new", url.Values{
 		"name": {"tailnet"}, "subnets": {"100.64.0.0/10"}, "csrf_token": {csrf},
@@ -92,6 +97,7 @@ func TestDeleteViewInUseShowsError(t *testing.T) {
 }
 
 func TestDeleteUnusedView(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	postForm(t, h, "/settings/views/new", url.Values{
 		"name": {"spare"}, "subnets": {"10.9.0.0/16"}, "csrf_token": {csrf},
@@ -108,6 +114,7 @@ func TestDeleteUnusedView(t *testing.T) {
 
 // A new token's plaintext is shown exactly once, then never again.
 func TestTokenShownOnceThenNever(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/settings/tokens/new", url.Values{
 		"label": {"laptop"}, "csrf_token": {csrf}, "current_password": {testPassword},
@@ -131,6 +138,7 @@ func TestTokenShownOnceThenNever(t *testing.T) {
 }
 
 func TestTokenRevoke(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/settings/tokens/new", url.Values{"label": {"gone"}, "csrf_token": {csrf}, "current_password": {testPassword}}, c)
 	toks, err := srv.o.Registry.Tokens()
@@ -148,6 +156,7 @@ func TestTokenRevoke(t *testing.T) {
 }
 
 func TestExportDownloads(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"kypost"}, "address": {"192.168.1.20"}, "csrf_token": {csrf},
@@ -164,6 +173,7 @@ func TestExportDownloads(t *testing.T) {
 }
 
 func TestCacheFlushButton(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	if rec := postForm(t, h, "/settings/cache/flush", url.Values{"csrf_token": {csrf}}, c); rec.Code != http.StatusSeeOther {
 		t.Fatalf("flush = %d: %s", rec.Code, rec.Body)
@@ -174,6 +184,7 @@ func TestCacheFlushButton(t *testing.T) {
 }
 
 func TestSettingsShowsReadOnlyConfig(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Config = testConfig()
 	body := page(t, h, "/settings/server", c)
@@ -192,6 +203,7 @@ func TestSettingsShowsReadOnlyConfig(t *testing.T) {
 // The section is omitted rather than rendering an empty table when no config
 // is wired in.
 func TestConfigViewAbsentWithoutConfig(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Config = nil
 	if strings.Contains(page(t, h, "/settings/server", c), "dns.listen") {
@@ -202,6 +214,7 @@ func TestConfigViewAbsentWithoutConfig(t *testing.T) {
 // Config carries no secrets today; this guards against one being added to the
 // display later without thought.
 func TestConfigViewCarriesNoSecrets(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	srv.o.Config = &config.Config{DataDir: "/tmp", DNS: config.DNSConfig{Listen: ":53"}}
 	postForm(t, h, "/settings/tokens/new", url.Values{"label": {"x"}, "csrf_token": {csrf}, "current_password": {testPassword}}, c)
@@ -215,6 +228,7 @@ func TestConfigViewCarriesNoSecrets(t *testing.T) {
 
 // Strict mode is only survivable if the operator can see why it is failing.
 func TestSettingsShowsUpstreamStatus(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Upstreams = func() []dnsserver.UpstreamStatus {
 		return []dnsserver.UpstreamStatus{
@@ -244,6 +258,7 @@ func TestSettingsShowsUpstreamStatus(t *testing.T) {
 
 // With no forwarder wired the card is absent rather than an empty table.
 func TestSettingsOmitsUpstreamsWhenUnset(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	if strings.Contains(page(t, h, "/settings/server", c), "<h3>Upstreams</h3>") {
 		t.Error("settings renders an upstream card with no forwarder wired")
@@ -252,6 +267,7 @@ func TestSettingsOmitsUpstreamsWhenUnset(t *testing.T) {
 
 // The Discovered nav link exists; it must not 404 before plan 3.
 func TestDiscoveredPlaceholder(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	if !strings.Contains(page(t, h, "/discovered", c), "DHCP") {
 		t.Error("discovered placeholder does not explain what will appear here")
@@ -261,6 +277,7 @@ func TestDiscoveredPlaceholder(t *testing.T) {
 // An AI agent token is created with its access level and shown with its MCP
 // setup; its access can change later between agent levels only.
 func TestAgentTokenCreatedAndChanged(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/settings/tokens/new", url.Values{
 		"label": {"hermes"}, "access": {"mcp:read"}, "query_log": {"on"}, "csrf_token": {csrf}, "current_password": {testPassword},
@@ -292,6 +309,7 @@ func TestAgentTokenCreatedAndChanged(t *testing.T) {
 
 // A pause shows on the blacklists page with a way to end it early.
 func TestPausedBlockingIsShownAndResumable(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	if _, err := srv.o.Policy.Pause(10 * time.Minute); err != nil {
 		t.Fatal(err)
@@ -310,6 +328,7 @@ func TestPausedBlockingIsShownAndResumable(t *testing.T) {
 // Settings is one page of tabs: /settings and the old /appearance page land on a tab,
 // each tab has its own URL, and a form returns to the tab it was posted from.
 func TestSettingsTabsAndOldRoutes(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	for old, want := range map[string]string{"/settings": "/settings/account", "/appearance": "/settings/appearance"} {
 		rec := get(t, h, old, c)
@@ -345,6 +364,7 @@ func TestSettingsTabsAndOldRoutes(t *testing.T) {
 // The account footer and phone header carry Sign out as an icon button only, and an
 // admin console has no Settings button beside it: Settings is a navigation item.
 func TestAccountFooterSignOutIsAnIconButton(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	body := page(t, h, "/", c)
 	if n := strings.Count(body, `<button class="ky-icon-button" type="submit" aria-label="Sign out" title="Sign out">`); n != 2 {

@@ -21,6 +21,7 @@ func testHolder(t *testing.T, src Source) *Holder {
 }
 
 func TestHolderDecidesAndCounts(t *testing.T) {
+	t.Parallel()
 	h := testHolder(t, func() (store.BlacklistSettings, []store.BlacklistList, []store.BlacklistRule, error) {
 		return store.BlacklistSettings{Enabled: true, BlockTTL: 60},
 			[]store.BlacklistList{{Name: "l1", Enabled: true, Snapshot: []string{"ads.example"}}},
@@ -44,6 +45,7 @@ func TestHolderDecidesAndCounts(t *testing.T) {
 // A failed rebuild keeps the previous snapshot serving, exactly like the zone
 // holder: a transient store error must not silently disable filtering.
 func TestFailedRebuildKeepsThePreviousSnapshot(t *testing.T) {
+	t.Parallel()
 	fail := false
 	h := testHolder(t, func() (store.BlacklistSettings, []store.BlacklistList, []store.BlacklistRule, error) {
 		if fail {
@@ -68,6 +70,7 @@ func TestFailedRebuildKeepsThePreviousSnapshot(t *testing.T) {
 // interleaving finding 4 describes: a slow reader starts first, a fast writer
 // finishes first, and the slow reader must not then overwrite it.
 func TestConcurrentRebuildsDoNotLoseTheLatestSourceState(t *testing.T) {
+	t.Parallel()
 	var gen atomic.Int64
 	var slowDone atomic.Bool
 	h := testHolder(t, func() (store.BlacklistSettings, []store.BlacklistList, []store.BlacklistRule, error) {
@@ -106,6 +109,7 @@ func TestConcurrentRebuildsDoNotLoseTheLatestSourceState(t *testing.T) {
 }
 
 func TestHolderBeforeFirstBuildBlocksNothing(t *testing.T) {
+	t.Parallel()
 	h := NewHolder(func() (store.BlacklistSettings, []store.BlacklistList, []store.BlacklistRule, error) {
 		return store.BlacklistSettings{}, nil, nil, nil
 	})

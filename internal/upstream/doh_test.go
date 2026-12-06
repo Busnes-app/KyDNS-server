@@ -107,6 +107,7 @@ func dohSpec(t *testing.T, srv *httptest.Server, pool *x509.CertPool) Spec {
 }
 
 func TestDoHRoundTrip(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	seen := new(dns.Msg)
 	srv := dohServer(t, cert, dohEcho(t, seen))
@@ -125,6 +126,7 @@ func TestDoHRoundTrip(t *testing.T) {
 // RFC 8484 section 4.1: the id is zero on the wire. The caller still gets its
 // own id back, because the rest of KyDNS matches on it.
 func TestDoHZeroesTheWireID(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	seen := new(dns.Msg)
 	srv := dohServer(t, cert, dohEcho(t, seen))
@@ -145,6 +147,7 @@ func TestDoHZeroesTheWireID(t *testing.T) {
 }
 
 func TestDoHPostsTheRightHeaders(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	var method, contentType, accept string
 	seen := new(dns.Msg)
@@ -170,6 +173,7 @@ func TestDoHPostsTheRightHeaders(t *testing.T) {
 }
 
 func TestDoHRejectsBadResponses(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	for name, tc := range map[string]struct {
 		handler http.HandlerFunc
@@ -206,6 +210,7 @@ func TestDoHRejectsBadResponses(t *testing.T) {
 }
 
 func TestDoHRejectsUntrustedCertificate(t *testing.T) {
+	t.Parallel()
 	cert, _ := testCert(t)
 	seen := new(dns.Msg)
 	srv := dohServer(t, cert, dohEcho(t, seen))
@@ -218,6 +223,7 @@ func TestDoHRejectsUntrustedCertificate(t *testing.T) {
 
 // The socket goes to the configured IP; only the URL and SNI carry the name.
 func TestDoHDialsThePinnedAddress(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t, "dns.example.test")
 	seen := new(dns.Msg)
 	echo := dohEcho(t, seen)
@@ -249,6 +255,7 @@ func TestDoHDialsThePinnedAddress(t *testing.T) {
 }
 
 func TestDoHAcceptsExactlyMaxMsgSize(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	wire := exactSizedWire(t, dns.MaxMsgSize)
 	srv := dohServer(t, cert, func(w http.ResponseWriter, r *http.Request) {
@@ -262,6 +269,7 @@ func TestDoHAcceptsExactlyMaxMsgSize(t *testing.T) {
 }
 
 func TestDoHAcceptsCaseInsensitiveContentType(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	// Not dohEcho: it sets its own lowercase Content-Type, which would mask
 	// the case variant this test needs on the wire.
@@ -283,6 +291,7 @@ func TestDoHAcceptsCaseInsensitiveContentType(t *testing.T) {
 // A malicious or misconfigured upstream cannot use a redirect to make the
 // client resend the query body in cleartext.
 func TestDoHDoesNotFollowRedirects(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	var handlerCalls int32
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

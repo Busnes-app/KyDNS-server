@@ -27,6 +27,7 @@ func quietServer(t *testing.T, body string) *httptest.Server {
 }
 
 func TestPutListRejectsBadDefinitions(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	cases := map[string]store.BlacklistList{
@@ -50,6 +51,7 @@ func TestPutListRejectsBadDefinitions(t *testing.T) {
 }
 
 func TestPutListDefaultsTheInterval(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	st, svc := newService(t, srv)
 	id, err := svc.PutList(store.BlacklistList{Name: "l", URL: "https://e/x", Format: FormatDomains, Enabled: true})
@@ -68,6 +70,7 @@ func TestPutListDefaultsTheInterval(t *testing.T) {
 // A built-in may be turned off, but never deleted or re-pointed: that is what
 // makes it a shipped source rather than a suggestion.
 func TestBuiltinListIsProtected(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	st, svc := newService(t, srv)
 	if err := SeedBuiltins(st); err != nil {
@@ -97,6 +100,7 @@ func TestBuiltinListIsProtected(t *testing.T) {
 }
 
 func TestAddRuleNormalizesAndValidates(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	st, svc := newService(t, srv)
 	if _, err := svc.AddRule("deny", "  ADS.Example.  "); err != nil {
@@ -118,6 +122,7 @@ func TestAddRuleNormalizesAndValidates(t *testing.T) {
 }
 
 func TestConflictingRuleIsRefused(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	if _, err := svc.AddRule("deny", "ads.example"); err != nil {
@@ -129,6 +134,7 @@ func TestConflictingRuleIsRefused(t *testing.T) {
 }
 
 func TestSetSettingsBoundsTheBlockTTL(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	for _, ttl := range []int{0, -1, 3601} {
@@ -151,6 +157,7 @@ func TestSetSettingsBoundsTheBlockTTL(t *testing.T) {
 // The toggle takes effect without a restart, and re-enabling restores the
 // existing snapshots immediately.
 func TestTogglingFilteringTakesEffectAtOnce(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	st, svc := newService(t, srv)
 	id, err := svc.PutList(store.BlacklistList{
@@ -188,6 +195,7 @@ func TestTogglingFilteringTakesEffectAtOnce(t *testing.T) {
 }
 
 func TestTestReportsTheDecidingList(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	id, err := svc.PutList(store.BlacklistList{
@@ -217,6 +225,7 @@ func TestTestReportsTheDecidingList(t *testing.T) {
 // A URL with embedded credentials must be refused: the export carries list
 // URLs verbatim, so accepting one would write a secret to every backup.
 func TestPutListRejectsCredentialsInURL(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	_, err := svc.PutList(store.BlacklistList{
@@ -234,6 +243,7 @@ func TestPutListRejectsCredentialsInURL(t *testing.T) {
 // The three reserved policy names must never be usable as a list name: a
 // block under one of them would be indistinguishable from a rule decision.
 func TestPutListRejectsReservedNames(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	for _, name := range []string{PolicyAllow, PolicyDeny, PolicyForwarded} {
@@ -247,6 +257,7 @@ func TestPutListRejectsReservedNames(t *testing.T) {
 
 // Deleting a list must stop its blocks at once, not at the next refresh.
 func TestDeletingAListStopsItsBlocks(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	id, err := svc.PutList(store.BlacklistList{

@@ -209,6 +209,7 @@ func auditActions(t *testing.T, w *mcpWorld) []store.AuditEvent {
 }
 
 func TestMCPAuthentication(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	_, read := w.agentToken(t, store.ScopeMCPRead, false)
 
@@ -271,6 +272,7 @@ func TestMCPAuthentication(t *testing.T) {
 // the sweep never ran; the sweep removes the ones nobody presents; admin
 // tokens are never swept.
 func TestMCPIdleTokensAreRevoked(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	start := w.now
 	usedID, used := w.agentToken(t, store.ScopeMCPRead, false)
@@ -336,6 +338,7 @@ var toolArgs = map[string]map[string]any{
 // The access-level matrix: every tool against every agent access level.
 // Reading the query log is its own flag, granted to neither level by default.
 func TestMCPAccessMatrix(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	// A list for refresh_lists to name; its URL never answers, which the tool reports per list.
 	if _, err := w.svc.PutList(store.BlacklistList{Name: "matrix-list", URL: "https://127.0.0.1:1/list.txt", Enabled: false}); err != nil {
@@ -395,6 +398,7 @@ func TestMCPAccessMatrix(t *testing.T) {
 // A pause turns blocking off and ends on its own once its deadline passes,
 // with nothing to run it; resume_blocking ends it early; bounds are enforced.
 func TestMCPPauseResumesOnItsOwn(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	if _, err := w.svc.AddRule("deny", "ads.example"); err != nil {
 		t.Fatal(err)
@@ -449,6 +453,7 @@ func TestMCPPauseResumesOnItsOwn(t *testing.T) {
 
 // "Why is this blocked" names the rule or list and the entry that matched.
 func TestMCPExplainDomain(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	id, err := w.svc.PutList(store.BlacklistList{Name: "trackers", URL: "https://lists.example/t.txt", Enabled: true})
 	if err != nil {
@@ -487,6 +492,7 @@ func TestMCPExplainDomain(t *testing.T) {
 }
 
 func TestMCPSearchQueries(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	base := time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)
 	for i, e := range []dnsserver.QueryEntry{
@@ -556,6 +562,7 @@ func TestMCPSearchQueries(t *testing.T) {
 // The token API mints agent tokens with an access level, lists it, and changes
 // it between agent levels only.
 func TestAgentTokenAPI(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	rec := do(t, w.h, "POST", "/api/v1/tokens", w.admin, `{"label":"hermes","scope":"mcp:read","query_log":true}`)
 	if rec.Code != http.StatusCreated {
@@ -603,6 +610,7 @@ func TestAgentTokenAPI(t *testing.T) {
 // Rules and refreshes are refused on a replica, which would lose them to the
 // primary's next pull; a pause is node-local and allowed.
 func TestMCPWritesOnAReplica(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	w.api.replicaStatus = func() ReplicaStatus { return ReplicaStatus{Role: "replica", PrimaryAddr: "10.0.0.2:8443"} }
 	_, tok := w.agentToken(t, store.ScopeMCPWrite, false)
@@ -620,6 +628,7 @@ func TestMCPWritesOnAReplica(t *testing.T) {
 // The served skill is the embedded file; it names exactly the registered
 // tools and every message the agent must act on.
 func TestAgentSkillNamesEveryToolAndError(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	rec := httptest.NewRecorder()
 	w.h.ServeHTTP(rec, httptest.NewRequest("GET", PathSkill, nil))
@@ -674,6 +683,7 @@ func TestAgentSkillNamesEveryToolAndError(t *testing.T) {
 // allow there would end blocking with no time limit, a deny would break the
 // network. Rules for a real domain still work.
 func TestMCPRefusesPublicSuffixRules(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	if _, err := w.svc.AddRule("deny", "pages.dev"); err != nil { // the admin's own suffix rule
 		t.Fatal(err)
@@ -706,6 +716,7 @@ func TestMCPRefusesPublicSuffixRules(t *testing.T) {
 // Agents share one list refresh per five minutes, so a loop cannot hammer
 // list providers.
 func TestMCPRefreshIsRateLimited(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	_, a := w.agentToken(t, store.ScopeMCPWrite, false)
 	_, b := w.agentToken(t, store.ScopeMCPWrite, false)
@@ -725,6 +736,7 @@ func TestMCPRefreshIsRateLimited(t *testing.T) {
 
 // A list URL may carry an access token; no MCP result shows it to an agent.
 func TestMCPHidesListURLs(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	if _, err := w.svc.PutList(store.BlacklistList{Name: "paid", URL: "https://127.0.0.1:1/l.txt?token=sekrit-query", Enabled: true}); err != nil {
 		t.Fatal(err)
@@ -761,6 +773,7 @@ func TestMCPHidesListURLs(t *testing.T) {
 // /mcp checks Host itself (DNS rebinding), not only behind the web UI's gate:
 // served from API.Handler alone it still refuses a name that is not its own.
 func TestMCPChecksHostItself(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	_, tok := w.agentToken(t, store.ScopeMCPRead, false)
 	bare := w.api.Handler() // no web TransportGate in front
@@ -783,6 +796,7 @@ func TestMCPChecksHostItself(t *testing.T) {
 // The most-blocked names are what the network looked up: browsing history,
 // shown only to a token with the query-log grant.
 func TestMCPTopBlockedNeedsTheQueryLogGrant(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	if _, err := w.svc.AddRule("deny", "secret.example"); err != nil {
 		t.Fatal(err)
@@ -802,11 +816,21 @@ func TestMCPTopBlockedNeedsTheQueryLogGrant(t *testing.T) {
 
 // An agent cannot grow the rules without bound: each add rebuilds the policy.
 func TestMCPRuleCountIsCapped(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
+	set, err := w.st.BlacklistSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := make([]store.BlacklistRule, maxAgentRules)
 	for i := range maxAgentRules {
-		if _, err := w.svc.AddRule("deny", fmt.Sprintf("r%d.example", i)); err != nil {
-			t.Fatal(err)
-		}
+		rules[i] = store.BlacklistRule{Kind: "deny", Domain: fmt.Sprintf("r%d.example", i)}
+	}
+	if err := w.st.ReplaceBlacklist(set, nil, rules); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.holder.Rebuild(); err != nil {
+		t.Fatal(err)
 	}
 	_, tok := w.agentToken(t, store.ScopeMCPWrite, false)
 	cs := agent(t, w.mux, tok)
@@ -821,6 +845,7 @@ func TestMCPRuleCountIsCapped(t *testing.T) {
 // minutes is range-checked before it is multiplied: 307445736 minutes would
 // overflow into a one-minute duration.
 func TestMCPPauseMinutesCannotOverflow(t *testing.T) {
+	t.Parallel()
 	w := newMCPWorld(t)
 	_, tok := w.agentToken(t, store.ScopeMCPWrite, false)
 	cs := agent(t, w.mux, tok)

@@ -56,6 +56,7 @@ func joinerAPI(t *testing.T) (*API, *fakeJoiner, string) {
 // The peek reports the key the peer presented and sends nothing else. The code
 // travels on the second call, after the operator has confirmed this one.
 func TestPeekReportsTheFingerprintAndSendsNoCode(t *testing.T) {
+	t.Parallel()
 	api, j, tok := joinerAPI(t)
 
 	rec := do(t, api.Handler(), "POST", PathReplicaPairPeek, tok, `{"address":"10.0.0.2:8443","code":"K7QP2M9XTV4RB3ZC"}`)
@@ -80,6 +81,7 @@ func TestPeekReportsTheFingerprintAndSendsNoCode(t *testing.T) {
 // A join with no confirmed fingerprint is the prompt-free default that must
 // not exist. It is refused before anything is dialled.
 func TestJoinWithoutAConfirmedFingerprintIsRefused(t *testing.T) {
+	t.Parallel()
 	api, j, tok := joinerAPI(t)
 
 	for _, body := range []string{
@@ -97,6 +99,7 @@ func TestJoinWithoutAConfirmedFingerprintIsRefused(t *testing.T) {
 }
 
 func TestJoinPassesTheConfirmedFingerprintThrough(t *testing.T) {
+	t.Parallel()
 	api, j, tok := joinerAPI(t)
 
 	body := fmt.Sprintf(`{"address":"10.0.0.2:8443","code":"K7QP2M9XTV4RB3ZC","fingerprint":%q}`, peerFP)
@@ -120,6 +123,7 @@ func TestJoinPassesTheConfirmedFingerprintThrough(t *testing.T) {
 // is what catches it. The answer must be its own error code, because it reads
 // nothing like a dial that failed.
 func TestJoinReportsAFingerprintMismatchDistinctly(t *testing.T) {
+	t.Parallel()
 	api, _, tok := joinerAPI(t)
 
 	body := fmt.Sprintf(`{"address":"10.0.0.2:8443","code":"K7QP2M9XTV4RB3ZC","fingerprint":%q}`, otherFP)
@@ -145,6 +149,7 @@ func TestJoinReportsAFingerprintMismatchDistinctly(t *testing.T) {
 // Pairing is how a node becomes a replica, so both calls have to survive the
 // write gate. They are still writes to everyone else.
 func TestJoinRoutesAreReachableOnAReplicaAndNeedAuth(t *testing.T) {
+	t.Parallel()
 	api, _, tok := joinerAPI(t)
 	h := api.Handler()
 
@@ -162,6 +167,7 @@ func TestJoinRoutesAreReachableOnAReplicaAndNeedAuth(t *testing.T) {
 // A node with no replication wired has no identity to pair with. It says so
 // rather than reporting a pairing that never happened.
 func TestJoinWithoutReplicationWired(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	for _, p := range []string{PathReplicaPairPeek, PathReplicaJoin} {
 		rec := do(t, h, "POST", p, tok, `{"address":"10.0.0.2:8443","code":"c","fingerprint":"`+peerFP+`"}`)

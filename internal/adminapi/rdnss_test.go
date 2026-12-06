@@ -9,6 +9,7 @@ import (
 )
 
 func TestRDNSSEndpointsNeedAToken(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithDHCP(t, nil)
 	for _, p := range []string{"/api/v1/rdnss/status", "/api/v1/rdnss/suggest?interface=lo"} {
 		if rec := do(t, h, "GET", p, "", ""); rec.Code != http.StatusUnauthorized {
@@ -31,6 +32,7 @@ func TestRDNSSEndpointsNeedAToken(t *testing.T) {
 }
 
 func TestACLWarning(t *testing.T) {
+	t.Parallel()
 	def := []string{"127.0.0.0/8", "::1/128", "fe80::/10", "fc00::/7"}
 	if w := aclWarning(def, netip.MustParseAddr("fd00::53")); w != "" {
 		t.Errorf("ULA warned: %s", w)
@@ -48,6 +50,7 @@ func TestACLWarning(t *testing.T) {
 }
 
 func TestPatchSettingsAppliesRDNSSFields(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	rec := srv.do(t, "PATCH", "/api/v1/settings", `{"rdnss_enabled":true,"rdnss_interface":"eth0","rdnss_address":"fd00::53"}`)
 	if rec.Code != http.StatusOK {

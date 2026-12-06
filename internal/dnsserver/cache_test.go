@@ -21,6 +21,7 @@ func question(name string) dns.Question {
 }
 
 func TestCacheRoundTrip(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	q := question("a.example.com.")
 	if _, ok := c.Get(q, false); ok {
@@ -38,6 +39,7 @@ func TestCacheRoundTrip(t *testing.T) {
 
 // The key is case-insensitive on qname, matching DNS semantics.
 func TestCacheKeyIsCaseInsensitive(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	c.Put(question("A.Example.COM."), false, reply("A.Example.COM.", 300))
 	if _, ok := c.Get(question("a.example.com."), false); !ok {
@@ -46,6 +48,7 @@ func TestCacheKeyIsCaseInsensitive(t *testing.T) {
 }
 
 func TestCacheClampsTTL(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 30, 120, 300)
 	c.Put(question("low.example.com."), false, reply("low.example.com.", 5))
 	m, _ := c.Get(question("low.example.com."), false)
@@ -60,6 +63,7 @@ func TestCacheClampsTTL(t *testing.T) {
 }
 
 func TestCacheDecrementsTTLByAge(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	now := time.Now()
 	c.now = func() time.Time { return now }
@@ -76,6 +80,7 @@ func TestCacheDecrementsTTLByAge(t *testing.T) {
 }
 
 func TestCacheExpires(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	now := time.Now()
 	c.now = func() time.Time { return now }
@@ -88,6 +93,7 @@ func TestCacheExpires(t *testing.T) {
 }
 
 func TestCacheCountsHitsAndMisses(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	m := NewMetrics()
 	c.SetMetrics(m)
@@ -109,6 +115,7 @@ func TestCacheCountsHitsAndMisses(t *testing.T) {
 // An expired entry is a miss. Counting it as a hit would report a healthy hit
 // rate on a cache that is actually forwarding every query.
 func TestCacheExpiredLookupCountsAsMiss(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	m := NewMetrics()
 	c.SetMetrics(m)
@@ -127,6 +134,7 @@ func TestCacheExpiredLookupCountsAsMiss(t *testing.T) {
 // RFC 2308: negative answers are cached using the SOA MINIMUM, clamped by
 // negMaxTTL.
 func TestNegativeCachingUsesSOAMinimum(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 60)
 	m := new(dns.Msg)
 	m.Rcode = dns.RcodeNameError
@@ -151,6 +159,7 @@ func TestNegativeCachingUsesSOAMinimum(t *testing.T) {
 // RFC 2308 section 5: the negative TTL is the lesser of the SOA's own TTL and
 // its MINIMUM, so a short-lived SOA cannot be cached as a long NXDOMAIN.
 func TestNegativeTTLIsLesserOfSOATTLAndMinimum(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 3600)
 	m := new(dns.Msg)
 	m.Rcode = dns.RcodeNameError
@@ -170,6 +179,7 @@ func TestNegativeTTLIsLesserOfSOATTLAndMinimum(t *testing.T) {
 
 // A negative answer with no SOA has no basis for a TTL and must not be cached.
 func TestNegativeWithoutSOANotCached(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 60)
 	m := new(dns.Msg)
 	m.Rcode = dns.RcodeNameError
@@ -183,6 +193,7 @@ func TestNegativeWithoutSOANotCached(t *testing.T) {
 // A SERVFAIL is never cached, even with an SOA to take a TTL from: a bogus
 // DNSSEC verdict must go back to the validator on the next query.
 func TestServfailWithSOANotCached(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 60)
 	m := new(dns.Msg)
 	m.Rcode = dns.RcodeServerFailure
@@ -198,6 +209,7 @@ func TestServfailWithSOANotCached(t *testing.T) {
 }
 
 func TestCacheEvictsOldest(t *testing.T) {
+	t.Parallel()
 	c := NewCache(2, 5, 3600, 300)
 	for _, n := range []string{"a.example.com.", "b.example.com.", "c.example.com."} {
 		c.Put(question(n), false, reply(n, 300))
@@ -211,6 +223,7 @@ func TestCacheEvictsOldest(t *testing.T) {
 }
 
 func TestCacheFlush(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	c.Put(question("a.example.com."), false, reply("a.example.com.", 300))
 	c.Flush()
@@ -221,6 +234,7 @@ func TestCacheFlush(t *testing.T) {
 
 // A caller mutating a returned message must not corrupt the cached copy.
 func TestCacheReturnsCopy(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	q := question("a.example.com.")
 	c.Put(q, false, reply("a.example.com.", 300))
@@ -236,6 +250,7 @@ func TestCacheReturnsCopy(t *testing.T) {
 // A DO=1 client wants RRSIGs and a DO=0 client does not, so the two responses
 // are different messages and must not share an entry.
 func TestCacheSeparatesByDOBit(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 3600, 300)
 	q := question("a.example.com.")
 
@@ -259,6 +274,7 @@ func TestCacheSeparatesByDOBit(t *testing.T) {
 // out a forged DO bit and OPT version. A large cache_max_ttl (operator
 // reachable) exercises the version byte, not just the DO bit.
 func TestCachePreservesOPTRecord(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 86400, 300)
 	q := question("a.example.com.")
 	m := reply("a.example.com.", 300)
@@ -287,6 +303,7 @@ func TestCachePreservesOPTRecord(t *testing.T) {
 // nonzero age so Get's age-decrement loop actually runs against the OPT
 // record, not just Put's clamp loop.
 func TestCacheGetPreservesOPTRecordAfterAgeDecrement(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 5, 86400, 300)
 	now := time.Now()
 	c.now = func() time.Time { return now }
@@ -313,6 +330,7 @@ func TestCacheGetPreservesOPTRecordAfterAgeDecrement(t *testing.T) {
 }
 
 func TestCacheRetuneShrinks(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 1, 3600, 300)
 	for i := 0; i < 10; i++ {
 		name := question("h" + string(rune('a'+i)) + ".example.")
@@ -331,6 +349,7 @@ func TestCacheRetuneShrinks(t *testing.T) {
 }
 
 func TestCacheRetuneChangesClamp(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 1, 3600, 300)
 	q := question("a.example.")
 
@@ -351,6 +370,7 @@ func TestCacheRetuneChangesClamp(t *testing.T) {
 // Retune is the first API that can set maxEntries at runtime, so it must
 // clamp rather than trust the caller.
 func TestCacheRetuneClampsNonPositiveMaxEntries(t *testing.T) {
+	t.Parallel()
 	c := NewCache(10, 1, 3600, 300)
 	c.Retune(-1, 1, 3600, 300)
 

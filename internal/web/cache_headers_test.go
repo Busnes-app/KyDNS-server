@@ -5,6 +5,7 @@ import "testing"
 // Every page names the scripts and stylesheets of the running build, so browsers revalidate
 // it: after an upgrade a page shows the new build's markup. Static files keep their headers.
 func TestPagesRevalidateAndStaticFilesKeepCaching(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	if got := get(t, h, "/setup", nil).Header().Get("Cache-Control"); got != "no-cache" {
 		t.Errorf("GET /setup: Cache-Control %q, want no-cache", got)

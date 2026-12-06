@@ -6,6 +6,7 @@ import (
 )
 
 func TestPeerRoundTrip(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	p := Peer{NodeID: "fp-1", Label: "pi", Address: "192.168.1.9:8443", PairedAt: 100}
 	if err := s.PairPeer(p); err != nil {
@@ -21,6 +22,7 @@ func TestPeerRoundTrip(t *testing.T) {
 }
 
 func TestPeerNotFound(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.Peer("nope"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Peer() error = %v, want ErrNotFound", err)
@@ -28,6 +30,7 @@ func TestPeerNotFound(t *testing.T) {
 }
 
 func TestDeletePeerRemovesIt(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PairPeer(Peer{NodeID: "fp-1"}); err != nil {
 		t.Fatal(err)
@@ -43,6 +46,7 @@ func TestDeletePeerRemovesIt(t *testing.T) {
 // A peer that reports the version it holds records it; one that reports
 // nothing still records that it was seen, and keeps the version it last named.
 func TestTouchPeerRecordsTheReportedVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PairPeer(Peer{NodeID: "fp-1"}); err != nil {
 		t.Fatal(err)
@@ -67,6 +71,7 @@ func TestTouchPeerRecordsTheReportedVersion(t *testing.T) {
 // The peer list is this node's own. Replicating it would make a primary
 // rewrite its replicas' trust anchors.
 func TestPeerWriteDoesNotBumpConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	before, err := s.ConfigVersion()
 	if err != nil {
@@ -85,6 +90,7 @@ func TestPeerWriteDoesNotBumpConfigVersion(t *testing.T) {
 }
 
 func TestReplicaStateRoundTrip(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	nodeID, version, err := s.ReplicaState()
 	if err != nil {
@@ -110,6 +116,7 @@ func TestReplicaStateRoundTrip(t *testing.T) {
 // The pairing exchange always sends a generated default label, so preserving
 // the operator's one has to be the store's job.
 func TestRePairPreservesOperatorLabel(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PairPeer(Peer{NodeID: "fp-1", Label: "kitchen pi", PairedAt: 100}); err != nil {
 		t.Fatal(err)
@@ -143,6 +150,7 @@ func TestRePairPreservesOperatorLabel(t *testing.T) {
 // A first pairing takes the label it is given: preserving on re-pair must not
 // turn into never writing a label at all.
 func TestFirstPairingTakesItsLabel(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PairPeer(Peer{NodeID: "fp-1", Label: "fp-1"}); err != nil {
 		t.Fatal(err)
@@ -154,6 +162,7 @@ func TestFirstPairingTakesItsLabel(t *testing.T) {
 
 // Re-pairing zeroes the peer row; the applied version must not go with it.
 func TestReplicaStateSurvivesRePairing(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.SetReplicaState("fp-primary", 42); err != nil {
 		t.Fatal(err)
@@ -170,6 +179,7 @@ func TestReplicaStateSurvivesRePairing(t *testing.T) {
 // file, so this row is the only thing that can tell a restarted node it is no
 // longer a replica. Joining a primary clears it again.
 func TestPromotionIsRecordedAndCleared(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if at, err := s.Promotion(); err != nil || at != 0 {
 		t.Fatalf("Promotion() = %d, %v on a node that was never promoted, want 0", at, err)
@@ -193,6 +203,7 @@ func TestPromotionIsRecordedAndCleared(t *testing.T) {
 
 // RenamePeer changes only the label and refuses a node this one does not serve.
 func TestRenamePeer(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PairPeer(Peer{NodeID: "fp-1", Label: "fp-1", Address: "10.0.0.9:8443", PairedAt: 100}); err != nil {
 		t.Fatal(err)
@@ -218,6 +229,7 @@ func TestRenamePeer(t *testing.T) {
 // A pull loop still finishing after a re-pairing must not write the primary it
 // was pinned to back over the new one.
 func TestAdvanceReplicaStateOnlyForTheCurrentPin(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.FollowPrimary("old-primary", 3); err != nil {
 		t.Fatal(err)

@@ -6,6 +6,7 @@ import (
 )
 
 func TestBlacklistDefaultsAreOn(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	got, err := s.BlacklistSettings()
 	if err != nil {
@@ -17,6 +18,7 @@ func TestBlacklistDefaultsAreOn(t *testing.T) {
 }
 
 func TestBlacklistSettingsRoundTrip(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.SetBlacklistSettings(BlacklistSettings{Enabled: false, BlockTTL: 30}); err != nil {
 		t.Fatal(err)
@@ -31,6 +33,7 @@ func TestBlacklistSettingsRoundTrip(t *testing.T) {
 }
 
 func TestBlacklistListRoundTripsAndKeepsItsSnapshot(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistList(BlacklistList{
 		Name: "steven-black", URL: "https://lists.example/hosts",
@@ -101,6 +104,7 @@ func TestBlacklistListRoundTripsAndKeepsItsSnapshot(t *testing.T) {
 // A failed refresh records the error and the attempt, and keeps the last good
 // snapshot serving.
 func TestSetBlacklistErrorKeepsTheSnapshot(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistList(BlacklistList{Name: "l", URL: "https://e/x", Format: "domains", Enabled: true})
 	if err != nil {
@@ -125,6 +129,7 @@ func TestSetBlacklistErrorKeepsTheSnapshot(t *testing.T) {
 }
 
 func TestBlacklistListMetasOmitSnapshots(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistList(BlacklistList{Name: "l", URL: "https://e/x", Format: "domains", Enabled: true})
 	if err != nil {
@@ -143,6 +148,7 @@ func TestBlacklistListMetasOmitSnapshots(t *testing.T) {
 }
 
 func TestDuplicateListNameRejected(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	l := BlacklistList{Name: "dup", URL: "https://e/x", Format: "domains", Enabled: true}
 	if _, err := s.PutBlacklistList(l); err != nil {
@@ -157,6 +163,7 @@ func TestDuplicateListNameRejected(t *testing.T) {
 // allowed and denied is refused at the schema level rather than by a check
 // that some future caller could skip.
 func TestConflictingRuleRejected(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutBlacklistRule(BlacklistRule{Kind: "deny", Domain: "ads.example"}); err != nil {
 		t.Fatal(err)
@@ -170,6 +177,7 @@ func TestConflictingRuleRejected(t *testing.T) {
 }
 
 func TestRuleDelete(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistRule(BlacklistRule{Kind: "allow", Domain: "good.example"})
 	if err != nil {
@@ -193,6 +201,7 @@ func TestRuleDelete(t *testing.T) {
 // Replace preserves a surviving list's downloaded body, so importing a backup
 // does not force every list to re-download.
 func TestReplaceBlacklistPreservesSnapshotsByURL(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistList(BlacklistList{Name: "keep", URL: "https://e/x", Format: "domains", Enabled: true})
 	if err != nil {

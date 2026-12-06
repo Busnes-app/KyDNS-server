@@ -9,6 +9,7 @@ import (
 )
 
 func TestBuiltinManifestIsUsable(t *testing.T) {
+	t.Parallel()
 	m, err := BuiltinManifest()
 	if err != nil {
 		t.Fatal(err)
@@ -43,6 +44,7 @@ func openStore(t *testing.T) *store.Store {
 }
 
 func TestSeedBuiltinsIsIdempotentAndRespectsOperatorEdits(t *testing.T) {
+	t.Parallel()
 	st := openStore(t)
 	if err := SeedBuiltins(st); err != nil {
 		t.Fatal(err)
