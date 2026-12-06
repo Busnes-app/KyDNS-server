@@ -6,6 +6,7 @@ import (
 )
 
 func TestShortDuration(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in   time.Duration
 		want string
@@ -25,6 +26,7 @@ func TestShortDuration(t *testing.T) {
 // A server that has answered nothing must say so, not print a 1970 timestamp
 // or "56 years ago" — that reads as a broken clock, not an idle server.
 func TestSinceTextNeverIsNotAnEpochDate(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(1_700_000_000, 0)
 	if got := sinceText(0, now); got != "never" {
 		t.Errorf("sinceText(0) = %q, want %q", got, "never")

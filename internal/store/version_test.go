@@ -3,6 +3,7 @@ package store
 import "testing"
 
 func TestConfigVersionStartsAtZero(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	v, err := s.ConfigVersion()
 	if err != nil {
@@ -14,6 +15,7 @@ func TestConfigVersionStartsAtZero(t *testing.T) {
 }
 
 func TestServiceWriteBumpsConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	before, err := s.ConfigVersion()
 	if err != nil {
@@ -34,6 +36,7 @@ func TestServiceWriteBumpsConfigVersion(t *testing.T) {
 // A token is node-local. Replicating on a token write would wake every replica
 // for a change none of them will ever receive.
 func TestTokenWriteDoesNotBumpConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	before, err := s.ConfigVersion()
 	if err != nil {
@@ -52,6 +55,7 @@ func TestTokenWriteDoesNotBumpConfigVersion(t *testing.T) {
 }
 
 func TestRecordDeleteBumpsConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutRecord(Record{Name: "nas.home.arpa.", Type: "A", Value: "192.168.1.5"})
 	if err != nil {
@@ -76,6 +80,7 @@ func TestRecordDeleteBumpsConfigVersion(t *testing.T) {
 // A blacklist refresh writes the downloaded body and its cache validators on
 // every poll. Those are node-local, so they must not look like a config change.
 func TestBlacklistBodyWriteDoesNotBumpConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	id, err := s.PutBlacklistList(BlacklistList{Name: "steven", URL: "https://example.test/hosts", Format: "hosts"})
 	if err != nil {
@@ -99,6 +104,7 @@ func TestBlacklistBodyWriteDoesNotBumpConfigVersion(t *testing.T) {
 
 // The node-local settings keys must not wake replicas either.
 func TestSettingsSplitBumpsOnlyForReplicatedKeys(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	base := Settings{PrivateDomain: "home.arpa", TTL: 60, CacheMinTTL: 5,
 		CacheMaxTTL: 3600, NegativeMaxTTL: 300, CacheEntries: 10000,

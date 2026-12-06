@@ -15,6 +15,7 @@ import (
 // A capsule in a browser cache or sniffed as HTML is a capsule where it was never
 // meant to be, so the two headers are pinned rather than assumed.
 func TestBackupExportDisablesCachingAndSniffing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	st, err := store.Open(filepath.Join(dir, "kydns.db"))
 	if err != nil {

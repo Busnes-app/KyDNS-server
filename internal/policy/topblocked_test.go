@@ -20,6 +20,7 @@ func blockEverything(t *testing.T) *Holder {
 }
 
 func TestTopBlockedRanksByCount(t *testing.T) {
+	t.Parallel()
 	h := blockEverything(t)
 	for i := 0; i < 5; i++ {
 		h.Decide("ads.example")
@@ -45,6 +46,7 @@ func TestTopBlockedRanksByCount(t *testing.T) {
 // blocked path. The name map must stop growing rather than track every label an
 // attacker cares to invent.
 func TestTopBlockedNameMapIsBounded(t *testing.T) {
+	t.Parallel()
 	h := blockEverything(t)
 	for i := 0; i < maxTrackedNames+500; i++ {
 		h.Decide("flood" + strconv.Itoa(i) + ".example")
@@ -62,6 +64,7 @@ func TestTopBlockedNameMapIsBounded(t *testing.T) {
 // Once the map is full, a name already in it must keep counting, or the chart
 // freezes the moment a flood fills the table.
 func TestTopBlockedKeepsCountingKnownNamesWhenFull(t *testing.T) {
+	t.Parallel()
 	h := blockEverything(t)
 	h.Decide("ads.example")
 	for i := 0; i < maxTrackedNames+10; i++ {
@@ -81,6 +84,7 @@ func TestTopBlockedKeepsCountingKnownNamesWhenFull(t *testing.T) {
 }
 
 func TestTopBlockedEmptyBeforeAnyBlock(t *testing.T) {
+	t.Parallel()
 	h := blockEverything(t)
 	if top := h.TopBlocked(5); len(top) != 0 {
 		t.Errorf("TopBlocked() = %v before any block, want empty", top)

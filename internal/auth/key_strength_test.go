@@ -20,6 +20,7 @@ import (
 // Real signatures avoid relying on a JOSE signer's minimum-key policy to test
 // the application's verification boundary.
 func TestOIDCSigningKeyFloor(t *testing.T) {
+	t.Parallel()
 	for _, bits := range []int{1024, 2047, 2048} {
 		t.Run(fmt.Sprint(bits), func(t *testing.T) {
 			key, err := rsa.GenerateKey(rand.Reader, bits)

@@ -10,6 +10,7 @@ import (
 )
 
 func TestOpenSnapshotReadsWithoutWriting(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.SetLocalSetting("sentinel", "preserved"); err != nil {
 		t.Fatal(err)
@@ -49,6 +50,7 @@ func TestOpenSnapshotReadsWithoutWriting(t *testing.T) {
 }
 
 func TestLocalSettingsAndAuditSurviveSnapshotApply(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.SetLocalSetting("kyrecovery_token", "sealed"); err != nil {
 		t.Fatal(err)
@@ -65,12 +67,14 @@ func TestLocalSettingsAndAuditSurviveSnapshotApply(t *testing.T) {
 }
 
 func TestLocalSettingNotFound(t *testing.T) {
+	t.Parallel()
 	if _, err := open(t).GetLocalSetting("missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("error = %v, want ErrNotFound", err)
 	}
 }
 
 func TestSnapshotIncludesCommittedWALData(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if _, err := s.PutService(Service{Name: "uncheckpointed"}); err != nil {
 		t.Fatal(err)
@@ -98,6 +102,7 @@ func TestSnapshotIncludesCommittedWALData(t *testing.T) {
 }
 
 func TestSnapshotPathIsBoundNotInterpolated(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	dst := filepath.Join(t.TempDir(), "snapshot'; PRAGMA user_version=999; --.db")
 	if err := s.SnapshotTo(dst); err != nil {
@@ -118,6 +123,7 @@ func userVersion(t *testing.T, db *sql.DB) int {
 }
 
 func TestVerifySnapshotRefusesWhatIsNotAKyDNSDatabase(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	dst := filepath.Join(t.TempDir(), "snapshot.db")
 	if err := s.SnapshotTo(dst); err != nil {

@@ -5,6 +5,7 @@ import "testing"
 // The RDNSS columns are node-local: they round-trip, the narrow replica write
 // sets them, they move no config version, and a pull keeps the local ones.
 func TestRDNSSSettingsAreNodeLocal(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutSettings(baseSettings()); err != nil {
 		t.Fatal(err)

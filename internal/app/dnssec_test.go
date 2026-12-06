@@ -15,6 +15,7 @@ import (
 )
 
 func TestReverseZones(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string][]string{
 		"192.168.1.0/24": {"1.168.192.in-addr.arpa."},
 		"10.0.0.0/8":     {"10.in-addr.arpa."},
@@ -46,6 +47,7 @@ func TestReverseZones(t *testing.T) {
 }
 
 func TestApplySwitchesValidation(t *testing.T) {
+	t.Parallel()
 	fwd := dnsserver.NewForwarder(nil, time.Second, dnsserver.NewCache(10, 1, 60, 60))
 	l := &liveComponents{forwarder: fwd, validator: dnssec.New(fwd.Query, nil)}
 	snap := &settings.Snapshot{Raw: store.Settings{PrivateDomain: "home.arpa", DNSSECValidate: true}}

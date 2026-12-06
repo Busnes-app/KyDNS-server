@@ -75,6 +75,7 @@ func check(t *testing.T, v *Validator, w *dnssectest.World, name string, qtype u
 }
 
 func TestVerdicts(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		qtype uint16
@@ -128,6 +129,7 @@ func TestVerdicts(t *testing.T) {
 // An RRSIG answer is not validated, so it keeps only the qname's RRSIGs:
 // forged data riding along must not pass as Insecure.
 func TestRRSIGAnswerKeepsOnlySignatures(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	w.Tamper = func(_ string, q uint16, m *dns.Msg) {
@@ -147,6 +149,7 @@ func TestRRSIGAnswerKeepsOnlySignatures(t *testing.T) {
 }
 
 func TestTampering(t *testing.T) {
+	t.Parallel()
 	strip := func(t uint16) func(string, uint16, *dns.Msg) {
 		return func(_ string, _ uint16, m *dns.Msg) {
 			var out []dns.RR
@@ -211,17 +214,21 @@ func TestTampering(t *testing.T) {
 		}, dns.ExtendedErrorCodeNSECMissing},
 	}
 	for _, c := range cases {
-		w := world(t)
-		v := newV(w)
-		w.Tamper = c.tamper
-		res, _ := check(t, v, w, c.name, c.qtype)
-		if res.Security != Bogus || res.EDE != c.ede {
-			t.Errorf("%s: %+v, want bogus ede %d", c.what, res, c.ede)
-		}
+		t.Run(c.what, func(t *testing.T) {
+			t.Parallel()
+			w := world(t)
+			v := newV(w)
+			w.Tamper = c.tamper
+			res, _ := check(t, v, w, c.name, c.qtype)
+			if res.Security != Bogus || res.EDE != c.ede {
+				t.Errorf("%s: %+v, want bogus ede %d", c.what, res, c.ede)
+			}
+		})
 	}
 }
 
 func TestClockSkew(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	past := time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC)
 	v := newV(w)
@@ -244,6 +251,7 @@ func TestClockSkew(t *testing.T) {
 }
 
 func TestClockStates(t *testing.T) {
+	t.Parallel()
 	now := dnssectest.Now
 	unsynced := true
 	c := &Clock{now: func() time.Time { return now }, floor: now.Add(-time.Hour),
@@ -267,6 +275,7 @@ func TestClockStates(t *testing.T) {
 }
 
 func TestCacheAvoidsRepeatLookups(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	for range 3 {
@@ -281,6 +290,7 @@ func TestCacheAvoidsRepeatLookups(t *testing.T) {
 }
 
 func TestOperatorNTA(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	v.SetNTAs([]string{"Expired.Test"})
@@ -290,6 +300,7 @@ func TestOperatorNTA(t *testing.T) {
 }
 
 func TestTrimKeepsOnlyTheChain(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	w.Tamper = func(n string, q uint16, m *dns.Msg) {
@@ -307,6 +318,7 @@ func TestTrimKeepsOnlyTheChain(t *testing.T) {
 }
 
 func TestSignatureBudget(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	check(t, v, w, "www.test.", dns.TypeA) // warm the key cache
@@ -340,6 +352,7 @@ func TestSignatureBudget(t *testing.T) {
 // TestSignedDataMatchesMiekg proves the Ed448 path signs the same bytes
 // miekg/dns verifies: an Ed25519 signature over signedData verifies there.
 func TestSignedDataMatchesMiekg(t *testing.T) {
+	t.Parallel()
 	z := dnssectest.NewZone("example.", dns.ED25519)
 	pub, priv, _ := ed25519.GenerateKey(nil)
 	z.Key.PublicKey = encode(pub)
@@ -362,6 +375,7 @@ func TestSignedDataMatchesMiekg(t *testing.T) {
 }
 
 func TestAnchorsMatchIANA(t *testing.T) {
+	t.Parallel()
 	b, err := os.ReadFile("testdata/root-anchors.xml")
 	if err != nil {
 		t.Fatal(err)
@@ -396,6 +410,7 @@ func TestAnchorsMatchIANA(t *testing.T) {
 }
 
 func TestUnsupportedDigestIsInsecure(t *testing.T) {
+	t.Parallel()
 	ds := []dns.RR{mustRR(". 0 IN DS 1 13 99 AABB"), mustRR(". 0 IN DS 1 5 2 AABB")}
 	if got := usableDS(ds); len(got) != 0 {
 		t.Fatalf("%v", got)
@@ -426,6 +441,7 @@ func forgeAny(_ string, q uint16, m *dns.Msg) {
 // *.wild.test for a.b.wild.test must not pass on an NSEC that covers only the
 // query name.
 func TestWildcardBlockedByCloserEncloser(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	w.Tamper = func(n string, q uint16, m *dns.Msg) {
@@ -453,6 +469,7 @@ func TestWildcardBlockedByCloserEncloser(t *testing.T) {
 
 // A verdict, and the delegations under it, expire with their signatures.
 func TestVerdictExpiresWithSignatures(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	soon := dnssectest.Now.Add(90 * time.Second)
 	w.Zones["test."].Until = soon
@@ -476,6 +493,7 @@ func TestVerdictExpiresWithSignatures(t *testing.T) {
 // A signed wildcard proof with NSEC3 iterations above the ceiling is insecure,
 // decided before any of its hashes are computed.
 func TestWildcardNSEC3IterationCeiling(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	z := w.Zones["n3s.test."]
@@ -501,6 +519,7 @@ func TestWildcardNSEC3IterationCeiling(t *testing.T) {
 // Running out of one answer's signature budget must not cache the delegation
 // it was checking as bogus for every later answer.
 func TestExhaustedBudgetIsNotCached(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	r := &run{v: v, ctx: context.Background(), budget: 0}
@@ -521,6 +540,7 @@ func TestExhaustedBudgetIsNotCached(t *testing.T) {
 // An empty non-terminal exists: a signed NODATA for it turned into NXDOMAIN
 // is bogus, the genuine NODATA secure.
 func TestNXDomainForEmptyNonTerminalIsBogus(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	if res, _ := check(t, v, w, "b.ent.test.", dns.TypeA); res.Security != Secure {
@@ -539,6 +559,7 @@ func TestNXDomainForEmptyNonTerminalIsBogus(t *testing.T) {
 // A wildcard CNAME expanded at a real delegation must not be cached as
 // "no delegation here", or the child's genuine answers fail for an hour.
 func TestWildcardCNAMEDoesNotHideADelegation(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	now := dnssectest.Now
@@ -576,6 +597,7 @@ func TestWildcardCNAMEDoesNotHideADelegation(t *testing.T) {
 // read as "real.wc.test has no NS and no DS". Its signature still covers the
 // wildcard owner, so it must not count as exact-owner evidence.
 func TestWildcardOwnedNSECReplayedIsBogus(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	w.Tamper = func(n string, q uint16, m *dns.Msg) {
@@ -614,6 +636,7 @@ func TestWildcardOwnedNSECReplayedIsBogus(t *testing.T) {
 // so *.wild.test cannot answer for x.c.wild.test, though an NSEC interval
 // "covers" c.wild.test.
 func TestWildcardBlockedByEmptyNonTerminal(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	w.Tamper = func(n string, q uint16, m *dns.Msg) {
@@ -647,6 +670,7 @@ func TestWildcardBlockedByEmptyNonTerminal(t *testing.T) {
 
 // Canonical order is over label octets, not their escaped spelling.
 func TestCanonicalOrderUsesOctets(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		a, b string
 		want int // sign
@@ -685,6 +709,7 @@ func TestCanonicalOrderUsesOctets(t *testing.T) {
 // redirected. A forged NXDOMAIN for www.dn.test is bogus; the genuine
 // redirection (signed DNAME, synthesised CNAME, signed target) is secure.
 func TestDNAME(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	// The world has no DNAME synthesis, so www.dn.test comes back NXDOMAIN,
@@ -713,6 +738,7 @@ func TestDNAME(t *testing.T) {
 // Unsigned authority records and other-class answers planted beside a Secure
 // answer are dropped; the signed denial proof survives.
 func TestSecureKeepsOnlyVerifiedAuthority(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	v := newV(w)
 	w.Tamper = func(n string, q uint16, m *dns.Msg) {
@@ -761,6 +787,7 @@ func hasNSEC(rrs []dns.RR) bool {
 // A Secure reply's TTLs never exceed the Original TTL or the time left on the
 // signatures (RFC 4035 §5.3.3), and the verdict expires no later.
 func TestSecureTTLsBoundedBySignatures(t *testing.T) {
+	t.Parallel()
 	w := world(t)
 	soon := dnssectest.Now.Add(30 * time.Second)
 	w.Zones["test."].Until = soon

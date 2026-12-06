@@ -36,6 +36,7 @@ func newRefresher(t *testing.T, srv *httptest.Server) (*store.Store, *Refresher,
 }
 
 func TestRefreshStoresAParsedListAndBlocks(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("# comment\nads.example\nnot a domain\n"))
 	}))
@@ -66,6 +67,7 @@ func TestRefreshStoresAParsedListAndBlocks(t *testing.T) {
 
 // The property that keeps DNS working when a list host goes down.
 func TestFailedRefreshKeepsTheLastGoodSnapshotServing(t *testing.T) {
+	t.Parallel()
 	var fail atomic.Bool
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if fail.Load() {
@@ -108,6 +110,7 @@ func TestFailedRefreshKeepsTheLastGoodSnapshotServing(t *testing.T) {
 
 // A malformed body is treated exactly like a failed download.
 func TestUnparseableBodyKeepsTheLastGoodSnapshot(t *testing.T) {
+	t.Parallel()
 	var junk atomic.Bool
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if junk.Load() {
@@ -141,6 +144,7 @@ func TestUnparseableBodyKeepsTheLastGoodSnapshot(t *testing.T) {
 // string reach the stored last_error, which the API, the UI and the CLI all
 // surface verbatim.
 func TestFailedRefreshNeverLeaksAURLSecretIntoLastError(t *testing.T) {
+	t.Parallel()
 	st := openStore(t)
 	h := NewHolder(func() (store.BlacklistSettings, []store.BlacklistList, []store.BlacklistRule, error) {
 		set, err := st.BlacklistSettings()
@@ -184,6 +188,7 @@ func TestFailedRefreshNeverLeaksAURLSecretIntoLastError(t *testing.T) {
 }
 
 func TestRefreshDueHonorsTheInterval(t *testing.T) {
+	t.Parallel()
 	var hits atomic.Int64
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
@@ -213,6 +218,7 @@ func TestRefreshDueHonorsTheInterval(t *testing.T) {
 }
 
 func TestRefreshDueSkipsDisabledLists(t *testing.T) {
+	t.Parallel()
 	var hits atomic.Int64
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
@@ -232,6 +238,7 @@ func TestRefreshDueSkipsDisabledLists(t *testing.T) {
 }
 
 func TestNotModifiedKeepsTheSnapshotAndClearsTheError(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("If-None-Match") == `W/"v1"` {
 			w.WriteHeader(http.StatusNotModified)
@@ -269,6 +276,7 @@ func TestNotModifiedKeepsTheSnapshotAndClearsTheError(t *testing.T) {
 // A list edited while its old source is still downloading keeps its own
 // source: the old body must not land under the new URL, nor its failure.
 func TestRefreshDiscardsADownloadForASourceThatChanged(t *testing.T) {
+	t.Parallel()
 	var st *store.Store
 	var id int64
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -301,6 +309,7 @@ func TestRefreshDiscardsADownloadForASourceThatChanged(t *testing.T) {
 // The same for a 304 or a failure from the old source: neither may stamp the
 // new source as attempted, or its first download waits a whole interval.
 func TestOldSourceOutcomeDoesNotPostponeTheNewSource(t *testing.T) {
+	t.Parallel()
 	for name, status := range map[string]int{"not modified": http.StatusNotModified, "failure": http.StatusInternalServerError} {
 		t.Run(name, func(t *testing.T) {
 			var st *store.Store

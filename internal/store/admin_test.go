@@ -6,6 +6,7 @@ import (
 )
 
 func TestAdminPasswordRoundTrip(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	has, err := s.HasAdmin()
 	if err != nil {

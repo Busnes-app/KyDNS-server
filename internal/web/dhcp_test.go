@@ -69,6 +69,7 @@ func renderDHCPState(t *testing.T, srv *Server, st adminapi.DHCPStatus, errMsg s
 }
 
 func TestDHCPTabIsLinkedAndRequiresASession(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	if !strings.Contains(page(t, h, "/services", c), `href="/dhcp"`) {
 		t.Error("the navigation has no DHCP link")
@@ -80,6 +81,7 @@ func TestDHCPTabIsLinkedAndRequiresASession(t *testing.T) {
 }
 
 func TestDHCPPageSaysTheServerIsNotRunning(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	body := page(t, h, "/dhcp", c)
 	if !strings.Contains(strings.ToLower(body), "not running") {
@@ -91,6 +93,7 @@ func TestDHCPPageSaysTheServerIsNotRunning(t *testing.T) {
 // an empty "DHCP cannot run here" box is the first thing most operators would
 // see if it were.
 func TestDHCPPageAsksForAnInterfaceRatherThanShowingABlankRefusal(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	body := page(t, h, "/dhcp", c)
 	if strings.Contains(body, "cannot run here") {
@@ -102,6 +105,7 @@ func TestDHCPPageAsksForAnInterfaceRatherThanShowingABlankRefusal(t *testing.T) 
 }
 
 func TestDHCPPageShowsTheUnsupportedReason(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	setDHCPInterface(t, srv, "lo") // never qualifies
 	body := page(t, h, "/dhcp", c)
@@ -111,6 +115,7 @@ func TestDHCPPageShowsTheUnsupportedReason(t *testing.T) {
 }
 
 func TestDHCPPageShowsWhyTheListenerDidNotStart(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t, withDHCP(fakeDHCP{err: errNoBind}))
 	body := page(t, h, "/dhcp", c)
 	if !strings.Contains(body, errNoBind.Error()) {
@@ -119,6 +124,7 @@ func TestDHCPPageShowsWhyTheListenerDidNotStart(t *testing.T) {
 }
 
 func TestDHCPPageWarnsAboutAnotherServer(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t, withDHCP(fakeDHCP{running: true, foreign: []dhcpd.Foreign{
 		{ServerID: netip.MustParseAddr("192.168.1.1"), Offered: netip.MustParseAddr("192.168.1.64")},
 	}}))
@@ -131,6 +137,7 @@ func TestDHCPPageWarnsAboutAnotherServer(t *testing.T) {
 }
 
 func TestDHCPPageFlagsInactiveReservations(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t, withDHCP(fakeDHCP{running: true,
 		problems: []dhcpd.ReservationProblem{{
 			Service: "ambiguous", MAC: "aa:bb:cc:dd:ee:ff",
@@ -145,6 +152,7 @@ func TestDHCPPageFlagsInactiveReservations(t *testing.T) {
 }
 
 func TestDHCPPageShowsTheDualStackNote(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 	body := renderDHCPState(t, srv, adminapi.DHCPStatus{Running: true, Supported: true, DualStack: true}, "")
 	if !strings.Contains(body, "IPv6") {
@@ -158,6 +166,7 @@ func TestDHCPPageShowsTheDualStackNote(t *testing.T) {
 // The note describes what the running server's clients are doing, so a
 // dual-stack segment with nothing listening has nothing to warn about.
 func TestDHCPPageHidesTheDualStackNoteWhileNotRunning(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 	body := renderDHCPState(t, srv, adminapi.DHCPStatus{Supported: true, DualStack: true}, "")
 	if strings.Contains(body, dualStackNote) {
@@ -166,6 +175,7 @@ func TestDHCPPageHidesTheDualStackNoteWhileNotRunning(t *testing.T) {
 }
 
 func TestDHCPPageHidesTheDualStackNoteOnIPv4Only(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 	body := renderDHCPState(t, srv, adminapi.DHCPStatus{Running: true, Supported: true}, "")
 	if strings.Contains(body, dualStackNote) {
@@ -177,6 +187,7 @@ func TestDHCPPageHidesTheDualStackNoteOnIPv4Only(t *testing.T) {
 // supported interface can still refuse a range. The refusal must reach the
 // operator instead of being hidden behind the green flag.
 func TestDHCPPageShowsASuggestErrorOnASupportedInterface(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 	const refusal = "subnet 10.0.0.0/30 is too small to hold a DHCP range"
 	body := renderDHCPState(t, srv, adminapi.DHCPStatus{Supported: true}, refusal)
@@ -187,6 +198,7 @@ func TestDHCPPageShowsASuggestErrorOnASupportedInterface(t *testing.T) {
 
 // The wizard proposes; it never writes.
 func TestDHCPSuggestOnAnImpossibleInterfaceExplainsAndSavesNothing(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/dhcp/suggest", url.Values{
 		"interface": {"lo"}, "csrf_token": {csrf},
@@ -210,6 +222,7 @@ func TestDHCPSuggestOnAnImpossibleInterfaceExplainsAndSavesNothing(t *testing.T)
 // field will accept, or the operator's first save is rejected on a value they
 // never typed.
 func TestDHCPPageOffersAUsableLeaseTimeWhenSettingsAreUnread(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Settings = nil
 	body := page(t, h, "/dhcp", c)
@@ -222,6 +235,7 @@ func TestDHCPPageOffersAUsableLeaseTimeWhenSettingsAreUnread(t *testing.T) {
 }
 
 func TestDHCPSettingsSaveApplies(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/dhcp/settings", dhcpFormValues(csrf), c)
 	if rec.Code != http.StatusSeeOther {
@@ -241,6 +255,7 @@ func TestDHCPSettingsSaveApplies(t *testing.T) {
 // The form rebuilds the settings document, so a DHCP save must carry every
 // unrelated setting through untouched.
 func TestDHCPSettingsSaveKeepsUnrelatedSettings(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	before, err := srv.o.Settings.Get()
 	if err != nil {
@@ -264,6 +279,7 @@ func TestDHCPSettingsSaveKeepsUnrelatedSettings(t *testing.T) {
 // A rejected save keeps what the operator typed: discarding a filled-in form
 // over one bad field is how a range gets retyped from memory.
 func TestDHCPSettingsRejectionKeepsTheTypedValues(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	form := dhcpFormValues(csrf)
 	form.Set("lease_seconds", "10")
@@ -284,6 +300,7 @@ func TestDHCPSettingsRejectionKeepsTheTypedValues(t *testing.T) {
 }
 
 func TestDHCPReserveCreatesAServiceWithTheMAC(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t, withDHCP(fakeDHCP{running: true}))
 	srv.o.Leases = func() []dhcp.Lease {
 		return []dhcp.Lease{{Hostname: "laptop", IP: "192.168.1.50", MAC: "AA:BB:CC:DD:EE:01",
@@ -323,6 +340,7 @@ func TestDHCPReserveCreatesAServiceWithTheMAC(t *testing.T) {
 // The address comes from the current lease set, never from the form: a posted
 // address with no lease behind it would otherwise reserve whatever it named.
 func TestDHCPReserveRefusesAnAddressWithNoLease(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t, withDHCP(fakeDHCP{running: true}))
 	srv.o.Leases = func() []dhcp.Lease { return nil }
 	srv.o.DiscoveryOn = func() bool { return true }

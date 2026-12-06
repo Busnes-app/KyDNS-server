@@ -65,6 +65,7 @@ func countedQueries(t *testing.T, srv *Server, want uint64) MetricsSnapshot {
 }
 
 func TestMetricsCountEachOutcome(t *testing.T) {
+	t.Parallel()
 	allow := []netip.Prefix{netip.MustParsePrefix("127.0.0.2/32")}
 	srv, addr := newCountingServer(t, allow, blockList{"ads.example.com.": true})
 
@@ -94,6 +95,7 @@ func TestMetricsCountEachOutcome(t *testing.T) {
 // A malformed query is neither served nor refused: it has to land somewhere or
 // the outcome counts will not add up to the total.
 func TestMetricsCountMalformedQueryAsError(t *testing.T) {
+	t.Parallel()
 	srv, addr := newCountingServer(t, []netip.Prefix{netip.MustParsePrefix("127.0.0.2/32")}, nil)
 
 	c := &dns.Client{Net: "udp", Timeout: 3 * time.Second}
@@ -114,6 +116,7 @@ func TestMetricsCountMalformedQueryAsError(t *testing.T) {
 }
 
 func TestMetricsRecordLatencyAndLastQuery(t *testing.T) {
+	t.Parallel()
 	srv, addr := newCountingServer(t, []netip.Prefix{netip.MustParsePrefix("127.0.0.2/32")}, nil)
 
 	if s := srv.Metrics().Snapshot(); s.LastQuery != 0 {
@@ -137,6 +140,7 @@ func TestMetricsRecordLatencyAndLastQuery(t *testing.T) {
 // address would leak past the log_client_ip gate, so nothing in it is allowed
 // to be a string in the first place.
 func TestMetricsSnapshotCarriesNoClientIdentity(t *testing.T) {
+	t.Parallel()
 	srv, addr := newCountingServer(t, []netip.Prefix{netip.MustParsePrefix("127.0.0.2/32")}, nil)
 	queryFrom(t, addr, "127.0.0.2", "kypost.home.arpa.", dns.TypeA)
 
@@ -153,6 +157,7 @@ func TestMetricsSnapshotCarriesNoClientIdentity(t *testing.T) {
 }
 
 func TestBlockedRate(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		total, blocked uint64
 		want           int

@@ -23,6 +23,7 @@ func rdnssValues(csrf string) url.Values {
 }
 
 func TestRDNSSCardExplainsTheRouterStep(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	body := page(t, h, "/dhcp", c)
 	for _, want := range []string{`id="rdnss"`, "Turn off your router", "both resolvers", "Not advertising", `action="/dhcp/rdnss"`} {
@@ -33,6 +34,7 @@ func TestRDNSSCardExplainsTheRouterStep(t *testing.T) {
 }
 
 func TestRDNSSSaveApplies(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	before, _ := srv.o.Settings.Get()
 	rec := postForm(t, h, PathRDNSSSettings, rdnssValues(csrf), c)
@@ -58,6 +60,7 @@ func TestRDNSSSaveApplies(t *testing.T) {
 }
 
 func TestRDNSSSaveRefusesBadInputAndKeepsIt(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	vals := rdnssValues(csrf)
 	vals.Set("address", "fe80::1")
@@ -72,6 +75,7 @@ func TestRDNSSSaveRefusesBadInputAndKeepsIt(t *testing.T) {
 }
 
 func TestRDNSSRoutesNeedSessionAndCSRF(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	for _, path := range []string{PathRDNSSSettings, PathRDNSSSuggest} {
 		if rec := postForm(t, h, path, rdnssValues(csrf), nil); rec.Code == http.StatusOK || rec.Code == http.StatusSeeOther && !strings.Contains(rec.Header().Get("Location"), "login") {
@@ -88,6 +92,7 @@ func TestRDNSSRoutesNeedSessionAndCSRF(t *testing.T) {
 }
 
 func TestRDNSSSuggestOnTheLoopbackExplainsAndSavesNothing(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	rec := postForm(t, h, PathRDNSSSuggest, url.Values{"interface": {"lo"}, "csrf_token": {csrf}}, c)
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "loopback") {
@@ -99,6 +104,7 @@ func TestRDNSSSuggestOnTheLoopbackExplainsAndSavesNothing(t *testing.T) {
 }
 
 func TestRDNSSCardShowsStatus(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t, func(o *Options) {
 		o.API = o.API.WithRDNSS(fakeRDNSS{running: true, addr: netip.MustParseAddr("2001:db8::53")})
 	})
@@ -113,6 +119,7 @@ func TestRDNSSCardShowsStatus(t *testing.T) {
 }
 
 func TestReplicaMaySaveTheRDNSSForm(t *testing.T) {
+	t.Parallel()
 	h, _, srv, _, c, csrf := replicaWeb(t)
 	rec := postForm(t, h, PathRDNSSSettings, rdnssValues(csrf), c)
 	if rec.Code != http.StatusSeeOther {

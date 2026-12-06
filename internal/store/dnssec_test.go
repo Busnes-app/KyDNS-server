@@ -7,6 +7,7 @@ import (
 )
 
 func TestDNSSECFreshInstallHasNoNotice(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	v := baseSettings()
 	v.DNSSECValidate = true
@@ -24,6 +25,7 @@ func TestDNSSECFreshInstallHasNoNotice(t *testing.T) {
 
 // An upgraded database keeps forwarding upstream verdicts and gets the notice.
 func TestDNSSECUpgradeKeepsBehaviourAndNotices(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "old.db")
 	s, err := Open(path)
 	if err != nil {
@@ -72,6 +74,7 @@ func TestDNSSECUpgradeKeepsBehaviourAndNotices(t *testing.T) {
 }
 
 func TestPutDHCPSettingsWritesDNSSEC(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	v := baseSettings()
 	if err := s.PutSettings(v); err != nil {

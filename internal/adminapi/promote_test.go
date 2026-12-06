@@ -46,6 +46,7 @@ func promoteAPI(t *testing.T, role string) (http.Handler, string, *fakePromoter)
 // the operator's escape from a replica, and a replica that cannot be promoted
 // is useless in exactly the outage promotion exists for.
 func TestPromoteIsAllowedOnAReplica(t *testing.T) {
+	t.Parallel()
 	h, tok, p := promoteAPI(t, "replica")
 
 	rec := do(t, h, "POST", PathReplicaPromote, tok, "")
@@ -68,6 +69,7 @@ func TestPromoteIsAllowedOnAReplica(t *testing.T) {
 // already on, or re-running the command after a timeout, must not be told
 // something went wrong.
 func TestPromoteOnAPrimaryIsANoOpNotAnError(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := promoteAPI(t, "primary")
 
 	rec := do(t, h, "POST", PathReplicaPromote, tok, "")
@@ -89,6 +91,7 @@ func TestPromoteOnAPrimaryIsANoOpNotAnError(t *testing.T) {
 // The exemption is from the write gate, not from authentication. A stranger
 // who could promote this node could take it away from its primary.
 func TestPromoteRequiresAuth(t *testing.T) {
+	t.Parallel()
 	h, _, p := promoteAPI(t, "replica")
 
 	if rec := do(t, h, "POST", PathReplicaPromote, "", ""); rec.Code != http.StatusUnauthorized {
@@ -103,6 +106,7 @@ func TestPromoteRequiresAuth(t *testing.T) {
 // not claim otherwise: an operator told this node is "a primary" would go
 // looking for the replicas it has never had.
 func TestPromoteOnAStandaloneReportsItsRealRole(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := promoteAPI(t, "standalone")
 
 	rec := do(t, h, "POST", PathReplicaPromote, tok, "")
@@ -124,6 +128,7 @@ func TestPromoteOnAStandaloneReportsItsRealRole(t *testing.T) {
 // An API built without the promoter has nothing to flip, and says so rather
 // than reporting a success that changed nothing.
 func TestPromoteWithoutAPromoterRefuses(t *testing.T) {
+	t.Parallel()
 	api, tok := newAPIWithStatus(t, func() ReplicaStatus { return ReplicaStatus{Role: "replica"} })
 	if rec := do(t, api.Handler(), "POST", PathReplicaPromote, tok, ""); rec.Code != http.StatusConflict {
 		t.Fatalf("POST %s with no promoter wired = %d, want 409", PathReplicaPromote, rec.Code)

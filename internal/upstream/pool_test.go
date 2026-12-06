@@ -26,6 +26,7 @@ func pipeDialer(t *testing.T, dialed *int) func(context.Context) (*dns.Conn, err
 // Once closed, get must not dial a fresh connection to an upstream the
 // operator just removed — it must fail instead.
 func TestPoolGetAfterCloseReturnsErrorInsteadOfDialing(t *testing.T) {
+	t.Parallel()
 	dialed := 0
 	p := newPool(2, time.Minute, pipeDialer(t, &dialed))
 
@@ -48,6 +49,7 @@ func TestPoolGetAfterCloseReturnsErrorInsteadOfDialing(t *testing.T) {
 // enqueue it: nothing will ever drain the idle channel again, so enqueuing
 // would leak the connection instead of the pool.
 func TestPoolPutAfterCloseClosesTheConnection(t *testing.T) {
+	t.Parallel()
 	p := newPool(2, time.Minute, pipeDialer(t, nil))
 	client, server := net.Pipe()
 	t.Cleanup(func() { server.Close() })
@@ -71,6 +73,7 @@ func TestPoolPutAfterCloseClosesTheConnection(t *testing.T) {
 }
 
 func TestPoolCloseOnEmptyPoolIsSafe(t *testing.T) {
+	t.Parallel()
 	p := newPool(2, time.Minute, pipeDialer(t, nil))
 	if err := p.Close(); err != nil {
 		t.Errorf("Close() on an empty pool = %v, want nil", err)
@@ -80,6 +83,7 @@ func TestPoolCloseOnEmptyPoolIsSafe(t *testing.T) {
 // Close must be idempotent: a second call must not double-close a
 // connection the first call already drained.
 func TestPoolCloseIsSafeToCallTwice(t *testing.T) {
+	t.Parallel()
 	p := newPool(2, time.Minute, pipeDialer(t, nil))
 	client, server := net.Pipe()
 	t.Cleanup(func() { server.Close() })

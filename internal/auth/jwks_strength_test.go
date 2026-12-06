@@ -12,6 +12,7 @@ import (
 )
 
 func TestJWKSInputBoundary(t *testing.T) {
+	t.Parallel()
 	modulus := func(bits uint) string {
 		return base64.RawURLEncoding.EncodeToString(new(big.Int).Lsh(big.NewInt(1), bits-1).Bytes())
 	}

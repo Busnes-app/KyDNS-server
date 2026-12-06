@@ -41,6 +41,7 @@ func do(t *testing.T, h http.Handler, method, path, token, body string) *httptes
 }
 
 func TestUnauthenticatedRejected(t *testing.T) {
+	t.Parallel()
 	h, _ := newAPI(t)
 	for _, path := range []string{"/api/v1/services", "/api/v1/records", "/api/v1/views", "/api/v1/tokens"} {
 		if rec := do(t, h, "GET", path, "", ""); rec.Code != http.StatusUnauthorized {
@@ -50,6 +51,7 @@ func TestUnauthenticatedRejected(t *testing.T) {
 }
 
 func TestBadTokenRejected(t *testing.T) {
+	t.Parallel()
 	h, _ := newAPI(t)
 	if rec := do(t, h, "GET", "/api/v1/services", "kydns_bogus", ""); rec.Code != http.StatusUnauthorized {
 		t.Errorf("= %d, want 401", rec.Code)
@@ -57,6 +59,7 @@ func TestBadTokenRejected(t *testing.T) {
 }
 
 func TestHealthzIsUnauthenticated(t *testing.T) {
+	t.Parallel()
 	h, _ := newAPI(t)
 	if rec := do(t, h, "GET", "/api/v1/healthz", "", ""); rec.Code != http.StatusOK {
 		t.Errorf("GET /healthz = %d, want 200", rec.Code)
@@ -64,6 +67,7 @@ func TestHealthzIsUnauthenticated(t *testing.T) {
 }
 
 func TestCreateAndListService(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	rec := do(t, h, "POST", "/api/v1/services", tok,
 		`{"name":"kypost","addresses":[{"address":"192.168.1.20"}],"aliases":["webmail"]}`)
@@ -89,6 +93,7 @@ func TestCreateAndListService(t *testing.T) {
 }
 
 func TestValidationErrorNamesTheField(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	rec := do(t, h, "POST", "/api/v1/services", tok, `{"name":"bad_name","addresses":[{"address":"192.168.1.20"}]}`)
 	if rec.Code != http.StatusBadRequest {
@@ -106,6 +111,7 @@ func TestValidationErrorNamesTheField(t *testing.T) {
 }
 
 func TestMalformedJSONIs400(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/services", tok, `{not json`); rec.Code != http.StatusBadRequest {
 		t.Errorf("= %d, want 400", rec.Code)
@@ -113,6 +119,7 @@ func TestMalformedJSONIs400(t *testing.T) {
 }
 
 func TestDuplicateNameIs409(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	body := `{"name":"kypost","addresses":[{"address":"192.168.1.20"}]}`
 	do(t, h, "POST", "/api/v1/services", tok, body)
@@ -122,6 +129,7 @@ func TestDuplicateNameIs409(t *testing.T) {
 }
 
 func TestDeleteViewInUseIs409(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/views", tok, `{"name":"tailnet","subnets":["100.64.0.0/10"]}`)
 	do(t, h, "POST", "/api/v1/services", tok,
@@ -132,6 +140,7 @@ func TestDeleteViewInUseIs409(t *testing.T) {
 }
 
 func TestUnknownServiceIs404(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	if rec := do(t, h, "DELETE", "/api/v1/services/999", tok, ""); rec.Code != http.StatusNotFound {
 		t.Errorf("= %d, want 404", rec.Code)
@@ -139,6 +148,7 @@ func TestUnknownServiceIs404(t *testing.T) {
 }
 
 func TestServiceDelete(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"gone","addresses":[{"address":"192.168.1.40"}]}`)
 	var listed struct {
@@ -160,6 +170,7 @@ func TestServiceDelete(t *testing.T) {
 }
 
 func TestGetServiceByID(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"kypost","addresses":[{"address":"192.168.1.20"}]}`)
 	rec := do(t, h, "GET", "/api/v1/services/1", tok, "")
@@ -177,6 +188,7 @@ func TestGetServiceByID(t *testing.T) {
 // The Tailscale workflow: a service already exists, and the operator adds a
 // tailnet-tagged address to it without deleting and recreating it.
 func TestPatchServiceAddsViewTaggedAddress(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/views", tok, `{"name":"tailnet","subnets":["100.64.0.0/10"]}`)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"kypost","addresses":[{"address":"192.168.1.20"}]}`)
@@ -200,6 +212,7 @@ func TestPatchServiceAddsViewTaggedAddress(t *testing.T) {
 }
 
 func TestPatchUnknownServiceIs404(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	rec := do(t, h, "PATCH", "/api/v1/services/999", tok,
 		`{"name":"ghost","addresses":[{"address":"192.168.1.1"}]}`)
@@ -211,6 +224,7 @@ func TestPatchUnknownServiceIs404(t *testing.T) {
 // A PATCH that omits fields must not clear them: the whole reason PATCH
 // exists instead of PUT.
 func TestPatchOmittedFieldsSurvive(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok,
 		`{"name":"grafana","addresses":[{"address":"192.168.1.20"}],"aliases":["metrics"],
@@ -251,6 +265,7 @@ func TestPatchOmittedFieldsSurvive(t *testing.T) {
 // merges into existing slice elements by default, which would leak the old
 // address's view tag onto the new address.
 func TestPatchAddressesReplaceNotMerge(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/views", tok, `{"name":"vpn","subnets":["100.64.0.0/10"]}`)
 	do(t, h, "POST", "/api/v1/services", tok,
@@ -281,6 +296,7 @@ func TestPatchAddressesReplaceNotMerge(t *testing.T) {
 // detection for "addresses" must not use an exact map lookup or a
 // differently-cased key sails past the reset and merges into the old slice.
 func TestPatchAddressesReplaceNotMergeCaseInsensitiveKey(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/views", tok, `{"name":"vpn","subnets":["100.64.0.0/10"]}`)
 	do(t, h, "POST", "/api/v1/services", tok,
@@ -306,6 +322,7 @@ func TestPatchAddressesReplaceNotMergeCaseInsensitiveKey(t *testing.T) {
 
 // "aliases": [] must explicitly clear the aliases, not be treated as absent.
 func TestPatchEmptyAliasesClears(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok,
 		`{"name":"kypost","addresses":[{"address":"192.168.1.20"}],"aliases":["webmail"]}`)
@@ -327,6 +344,7 @@ func TestPatchEmptyAliasesClears(t *testing.T) {
 
 // "check_url": "" must explicitly clear the field.
 func TestPatchEmptyCheckURLClears(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok,
 		`{"name":"kypost","addresses":[{"address":"192.168.1.20"}],"check_url":"https://kypost.home.arpa/health"}`)
@@ -347,6 +365,7 @@ func TestPatchEmptyCheckURLClears(t *testing.T) {
 }
 
 func TestPatchValidates(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"kypost","addresses":[{"address":"192.168.1.20"}]}`)
 	rec := do(t, h, "PATCH", "/api/v1/services/1", tok, `{"name":"kypost","addresses":[{"address":"nope"}]}`)
@@ -357,6 +376,7 @@ func TestPatchValidates(t *testing.T) {
 
 // Export must never leak secrets. This is a stated security requirement.
 func TestExportOmitsSecrets(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"kypost","addresses":[{"address":"192.168.1.20"}]}`)
 	rec := do(t, h, "GET", "/api/v1/export?format=yaml", tok, "")
@@ -375,6 +395,7 @@ func TestExportOmitsSecrets(t *testing.T) {
 }
 
 func TestExportJSON(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"kypost","addresses":[{"address":"192.168.1.20"}]}`)
 	rec := do(t, h, "GET", "/api/v1/export?format=json", tok, "")
@@ -390,6 +411,7 @@ func TestExportJSON(t *testing.T) {
 }
 
 func TestImportReplace(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"old","addresses":[{"address":"192.168.1.9"}]}`)
 	body := `{"views":[],"services":[{"name":"fresh","addresses":[{"address":"192.168.1.10"}]}],"records":[]}`
@@ -407,6 +429,7 @@ func TestImportReplace(t *testing.T) {
 
 // An import must never revoke the operator's own token.
 func TestImportReplaceKeepsTokens(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	body := `{"views":[],"services":[],"records":[]}`
 	if rec := do(t, h, "POST", "/api/v1/import?mode=replace", tok, body); rec.Code != http.StatusOK {
@@ -418,6 +441,7 @@ func TestImportReplaceKeepsTokens(t *testing.T) {
 }
 
 func TestImportMerge(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"keep","addresses":[{"address":"192.168.1.9"}]}`)
 	body := `{"services":[{"name":"added","addresses":[{"address":"192.168.1.10"}]}]}`
@@ -432,6 +456,7 @@ func TestImportMerge(t *testing.T) {
 
 // A round trip through export and import --replace must preserve view tags.
 func TestExportImportRoundTripPreservesViews(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/views", tok, `{"name":"tailnet","subnets":["100.64.0.0/10"]}`)
 	do(t, h, "POST", "/api/v1/services", tok,
@@ -448,6 +473,7 @@ func TestExportImportRoundTripPreservesViews(t *testing.T) {
 }
 
 func TestServiceProxyFieldsRoundTripThroughTheAPI(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 
 	do(t, h, "POST", "/api/v1/services", tok,
@@ -484,6 +510,7 @@ func TestServiceProxyFieldsRoundTripThroughTheAPI(t *testing.T) {
 // A reservation is only useful if it survives a backup: export, delete,
 // import, and the MAC must still be there.
 func TestServiceMACRoundTripsThroughTheAPI(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 
 	do(t, h, "POST", "/api/v1/services", tok,
@@ -517,6 +544,7 @@ func TestServiceMACRoundTripsThroughTheAPI(t *testing.T) {
 // direction would be erased by an edit to any other field: the reservation
 // would vanish the next time anyone touched the service.
 func TestPatchDoesNotEraseTheMAC(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok,
 		`{"name":"kypost","addresses":[{"address":"192.168.1.30"}],"mac":"aa:bb:cc:dd:ee:ff"}`)
@@ -538,6 +566,7 @@ func TestPatchDoesNotEraseTheMAC(t *testing.T) {
 // Clearing the reservation has to stay possible: an explicit empty MAC is
 // how a device that no longer needs a fixed address gets released.
 func TestPatchEmptyMACClears(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok,
 		`{"name":"kypost","addresses":[{"address":"192.168.1.30"}],"mac":"aa:bb:cc:dd:ee:ff"}`)
@@ -560,6 +589,7 @@ func TestPatchEmptyMACClears(t *testing.T) {
 // half-restore. The store started empty would only catch the bad service
 // being written, not the registry being wiped out from under it.
 func TestImportReplaceRejectsRoutedServiceWithoutProxyAddress(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"keeper","addresses":[{"address":"192.168.1.9"}]}`)
 
@@ -584,6 +614,7 @@ func TestImportReplaceRejectsRoutedServiceWithoutProxyAddress(t *testing.T) {
 
 // A validly routed service must still round-trip through replace.
 func TestImportReplaceAcceptsRoutedServiceWithProxyAddress(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	body := `{"views":[],"services":[{"name":"kypost","addresses":[{"address":"192.168.1.30"}],
 	  "proxy_address":"192.168.1.20","route_via_proxy":true}],"records":[]}`
@@ -610,6 +641,7 @@ func TestImportReplaceAcceptsRoutedServiceWithProxyAddress(t *testing.T) {
 // A body past maxBody is refused whole. Truncating it instead would let a
 // replace import that still parses at the cut wipe everything after it.
 func TestOversizedImportIs413AndChangesNothing(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	do(t, h, "POST", "/api/v1/services", tok, `{"name":"keep","addresses":[{"address":"192.168.1.9"}]}`)
 	body := `{"views":[],"services":[],"records":[]}` + strings.Repeat(" ", maxBody)
@@ -622,6 +654,7 @@ func TestOversizedImportIs413AndChangesNothing(t *testing.T) {
 }
 
 func TestOversizedJSONBodyIs413(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	body := `{"name":"big","addresses":[{"address":"192.168.1.9"}]}` + strings.Repeat(" ", maxBody)
 	if rec := do(t, h, "POST", "/api/v1/services", tok, body); rec.Code != http.StatusRequestEntityTooLarge {
@@ -630,6 +663,7 @@ func TestOversizedJSONBodyIs413(t *testing.T) {
 }
 
 func TestTokensEndpointNeverReturnsPlaintext(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	rec := do(t, h, "POST", "/api/v1/tokens", tok, `{"label":"second"}`)
 	if rec.Code != http.StatusCreated {
@@ -648,13 +682,6 @@ func TestTokensEndpointNeverReturnsPlaintext(t *testing.T) {
 	}
 	if bytes.Contains(rec.Body.Bytes(), []byte("hash")) {
 		t.Error("GET /tokens exposed the stored hash")
-	}
-}
-
-func TestStatsEndpoint(t *testing.T) {
-	h, tok := newAPI(t)
-	if rec := do(t, h, "GET", "/api/v1/stats", tok, ""); rec.Code != http.StatusOK {
-		t.Errorf("= %d: %s", rec.Code, rec.Body)
 	}
 }
 

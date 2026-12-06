@@ -7,6 +7,7 @@ import (
 )
 
 func TestSettingsRoundTripsDHCPFields(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	v, _, err := s.Settings()
 	if err != nil {
@@ -34,6 +35,7 @@ func TestSettingsRoundTripsDHCPFields(t *testing.T) {
 }
 
 func TestDHCPSettingsDoNotBumpConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	v, _, err := s.Settings()
 	if err != nil {
@@ -64,6 +66,7 @@ func TestDHCPSettingsDoNotBumpConfigVersion(t *testing.T) {
 }
 
 func TestSettingsRoundTrip(t *testing.T) {
+	t.Parallel()
 	st := open(t)
 
 	if _, ok, err := st.Settings(); err != nil {
@@ -110,6 +113,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 
 // A second write must update the single row rather than fail or accumulate.
 func TestPutSettingsReplaces(t *testing.T) {
+	t.Parallel()
 	st := open(t)
 	if err := st.PutSettings(Settings{PrivateDomain: "a.example", TTL: 10}); err != nil {
 		t.Fatalf("first write: %v", err)
@@ -128,6 +132,7 @@ func TestPutSettingsReplaces(t *testing.T) {
 
 // An empty list must survive as empty rather than come back as [""].
 func TestSettingsEmptyLists(t *testing.T) {
+	t.Parallel()
 	st := open(t)
 	if err := st.PutSettings(Settings{PrivateDomain: "home.arpa"}); err != nil {
 		t.Fatal(err)
@@ -144,6 +149,7 @@ func TestSettingsEmptyLists(t *testing.T) {
 // A database created before the settings table must gain it on the next Open,
 // not fail and not wedge every future Open.
 func TestSettingsMigrationOnOldDatabase(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := dir + "/old.db"
 
@@ -171,6 +177,7 @@ func TestSettingsMigrationOnOldDatabase(t *testing.T) {
 }
 
 func TestRenameInZone(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, from, to, want string
 		moved                bool
@@ -196,6 +203,7 @@ func TestRenameInZone(t *testing.T) {
 // Renaming the private zone moves the records with it. A record left behind
 // would be outside the zone the server serves and would answer nothing.
 func TestPutSettingsRenamingZoneMovesRecords(t *testing.T) {
+	t.Parallel()
 	st := open(t)
 	base := Settings{
 		PrivateDomain: "home.arpa", TTL: 60, CacheMinTTL: 5, CacheMaxTTL: 3600,
@@ -258,6 +266,7 @@ func TestPutSettingsRenamingZoneMovesRecords(t *testing.T) {
 // background pull applied in between, which means it must move the eight
 // columns and nothing else.
 func TestPutDHCPSettingsTouchesOnlyTheDHCPColumns(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	before := baseSettings()
 	if err := s.PutSettings(before); err != nil {
@@ -310,6 +319,7 @@ func TestPutDHCPSettingsTouchesOnlyTheDHCPColumns(t *testing.T) {
 // Ruling P22a, at the layer that decides it. The pull and a replica's DHCP save
 // are not ordered against each other, so both orderings have to be correct.
 func TestADHCPSaveAndAPullSurviveEitherOrder(t *testing.T) {
+	t.Parallel()
 	dhcp := func(v Settings) Settings {
 		v.DHCPEnabled, v.DHCPInterface = true, "eth0"
 		v.DHCPRangeStart, v.DHCPRangeEnd = "192.168.1.100", "192.168.1.200"
@@ -358,6 +368,7 @@ func TestADHCPSaveAndAPullSurviveEitherOrder(t *testing.T) {
 // A silent no-op would tell the operator a save landed when the row it was
 // meant for does not exist.
 func TestPutDHCPSettingsWithNoRowSaysSo(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutDHCPSettings(baseSettings()); err == nil {
 		t.Fatal("writing the DHCP settings with no settings row reported success")
@@ -367,6 +378,7 @@ func TestPutDHCPSettingsWithNoRowSaysSo(t *testing.T) {
 // The DHCP settings are node-local, so writing them is not a configuration
 // change any peer should hear about.
 func TestPutDHCPSettingsDoesNotBumpConfigVersion(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	if err := s.PutSettings(baseSettings()); err != nil {
 		t.Fatal(err)

@@ -59,6 +59,7 @@ func TestBoundTokenCreationOverlappingOffboardingStaysRevoked(t *testing.T) {
 }
 
 func TestTokenIssuanceAuthenticatedBeforeRecoveryIsRejected(t *testing.T) {
+	t.Parallel()
 	st, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)

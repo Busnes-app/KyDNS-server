@@ -43,6 +43,7 @@ func dotSpec(addr string, pool *x509.CertPool) Spec {
 }
 
 func TestDoTRoundTrip(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	addr, _ := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
 
@@ -60,6 +61,7 @@ func TestDoTRoundTrip(t *testing.T) {
 // A certificate signed by an unknown authority must fail. There is no option
 // anywhere to accept it.
 func TestDoTRejectsUntrustedCertificate(t *testing.T) {
+	t.Parallel()
 	cert, _ := testCert(t)
 	addr, _ := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
 
@@ -74,6 +76,7 @@ func TestDoTRejectsUntrustedCertificate(t *testing.T) {
 
 // The pool exists so a cache miss does not cost a TLS handshake.
 func TestDoTReusesConnections(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	addr, handshakes := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
 
@@ -89,6 +92,7 @@ func TestDoTReusesConnections(t *testing.T) {
 
 // A pooled connection the server has since closed must be retried once.
 func TestDoTRetriesAfterServerClosesIdleConnection(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	addr, handshakes := dotServer(t, cert, time.Millisecond,
 		func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
@@ -108,6 +112,7 @@ func TestDoTRetriesAfterServerClosesIdleConnection(t *testing.T) {
 
 // A connection that was never pooled gets no retry, or a dead upstream loops.
 func TestDoTDoesNotRetryAFreshConnection(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	addr, _ := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) {
 		w.Close() // hang up without replying
@@ -130,6 +135,7 @@ func TestDoTDoesNotRetryAFreshConnection(t *testing.T) {
 }
 
 func TestPoolExpiresIdleConnections(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	addr, handshakes := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
 
@@ -150,6 +156,7 @@ func TestPoolExpiresIdleConnections(t *testing.T) {
 // must be exercised with one set, or the fallback would mask a broken
 // ServerName plumb-through.
 func TestDoTVerifiesServerName(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t, "dns.example.test")
 	addr, _ := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
 
@@ -166,6 +173,7 @@ func TestDoTVerifiesServerName(t *testing.T) {
 // A ServerName that does not match the certificate must fail verification,
 // the same as any other untrusted peer.
 func TestDoTRejectsServerNameMismatch(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t, "dns.example.test")
 	addr, _ := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
 
@@ -181,6 +189,7 @@ func TestDoTRejectsServerNameMismatch(t *testing.T) {
 // Otherwise a client that times out costs the pool a live connection and a
 // redial on every subsequent query.
 func TestDoTExpiredContextDoesNotConsumePooledConnection(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	addr, handshakes := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
 
@@ -204,6 +213,7 @@ func TestDoTExpiredContextDoesNotConsumePooledConnection(t *testing.T) {
 // A reply whose id does not match the query must be rejected, not returned
 // to the caller as if it answered the question asked.
 func TestDoTRejectsMismatchedReplyID(t *testing.T) {
+	t.Parallel()
 	cert, pool := testCert(t)
 	addr, _ := dotServer(t, cert, 0, func(w dns.ResponseWriter, r *dns.Msg) {
 		resp := answer(r)

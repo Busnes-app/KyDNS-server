@@ -69,6 +69,7 @@ func registeredPostRoutes(t *testing.T, srv *Server) []string {
 }
 
 func TestReplicaRefusesEveryPostRoute(t *testing.T) {
+	t.Parallel()
 	h, _, srv, _, c, csrf := replicaWeb(t)
 	for _, path := range registeredPostRoutes(t, srv) {
 		if webWriteExempt[path] {
@@ -116,6 +117,7 @@ func TestReplicaRefusesEveryPostRoute(t *testing.T) {
 //
 // PathDNSSECNotice: dnssec_validate and its notice are node-local.
 func TestExemptSetIsExactlyTheNamedPaths(t *testing.T) {
+	t.Parallel()
 	want := map[string]bool{
 		PathSetup: true, PathLogin: true, PathLogout: true,
 		PathPromote: true, PathJoin: true,
@@ -142,6 +144,7 @@ func TestExemptSetIsExactlyTheNamedPaths(t *testing.T) {
 // what refuses it. The handler arrives in Task 8; what matters today is that a
 // request to the path is not answered with a refusal.
 func TestPromoteIsNotRefusedByTheGate(t *testing.T) {
+	t.Parallel()
 	h, _, _, _, c, csrf := replicaWeb(t)
 	rec := postForm(t, h, PathPromote, url.Values{"csrf_token": {csrf}}, c)
 	if rec.Code == http.StatusConflict {
@@ -155,6 +158,7 @@ func TestPromoteIsNotRefusedByTheGate(t *testing.T) {
 // The promote button lives behind the login page, so an operator locked out of
 // a replica's browser UI cannot recover it.
 func TestLoginAndLogoutStillWorkOnAReplica(t *testing.T) {
+	t.Parallel()
 	h, _, _, _, _, _ := replicaWeb(t)
 	rec := postForm(t, h, "/login", url.Values{"password": {testPassword}}, nil)
 	if rec.Code != http.StatusSeeOther {
@@ -185,6 +189,7 @@ func csrfFor(t *testing.T, h http.Handler, c *http.Cookie) string {
 // The gate wraps the handler rather than the routes, so a POST nobody thought
 // about is refused by default.
 func TestReplicaRefusesAPostRouteAddedLater(t *testing.T) {
+	t.Parallel()
 	h, mux, _, _, c, csrf := replicaWeb(t)
 	mux.HandleFunc("POST /throwaway", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -198,6 +203,7 @@ func TestReplicaRefusesAPostRouteAddedLater(t *testing.T) {
 var addRecordButton = regexp.MustCompile(`<button[^>]*\sdisabled[^>]*>Add record<`)
 
 func TestReplicaRendersDisabledControlsNotHiddenOnes(t *testing.T) {
+	t.Parallel()
 	h, _, _, _, c, _ := replicaWeb(t)
 	body := get(t, h, "/records", c).Body.String()
 	if !strings.Contains(body, ">Add record<") {
@@ -216,6 +222,7 @@ var openFieldset = regexp.MustCompile(`<fieldset class="field-set"([^>]*)>`)
 // A checkbox that moves when clicked and then cannot be saved reads as broken.
 // One disabled fieldset per group takes every input inside it with it.
 func TestReplicaDisablesTheSettingsFieldsets(t *testing.T) {
+	t.Parallel()
 	h, _, _, status, c, _ := replicaWeb(t)
 	body := get(t, h, "/settings/server", c).Body.String()
 	if !strings.Contains(body, `name="log_queries"`) {
@@ -243,6 +250,7 @@ func TestReplicaDisablesTheSettingsFieldsets(t *testing.T) {
 // The threshold is the puller's, so the screen renders its verdict rather than
 // timing the sync again with its own constant.
 func TestReplicaShowsStaleBannerOnTheStaleFlag(t *testing.T) {
+	t.Parallel()
 	h, _, _, status, c, _ := replicaWeb(t)
 
 	status.LastSyncUnix = time.Now().Add(-10 * time.Second).Unix()
@@ -267,6 +275,7 @@ func TestReplicaShowsStaleBannerOnTheStaleFlag(t *testing.T) {
 // every poll is refused, and the only thing on the screen says to check that a
 // primary which is up and answering is reachable.
 func TestStaleBannerCarriesTheLastError(t *testing.T) {
+	t.Parallel()
 	h, _, _, status, c, _ := replicaWeb(t)
 	const unlinked = "primary claims node \"\" but this node is pinned to fp-orchard"
 
@@ -305,6 +314,7 @@ func TestStaleBannerCarriesTheLastError(t *testing.T) {
 
 // Reads are a replica's own and stay live.
 func TestReplicaDashboardStillRenders(t *testing.T) {
+	t.Parallel()
 	h, _, _, _, c, _ := replicaWeb(t)
 	for _, path := range []string{"/", "/services", "/records", "/blacklists", "/settings/server", "/stats.json"} {
 		rec := get(t, h, path, c)
@@ -318,6 +328,7 @@ func TestReplicaDashboardStillRenders(t *testing.T) {
 }
 
 func TestPrimaryRendersNormally(t *testing.T) {
+	t.Parallel()
 	h, _, _, status, c, csrf := replicaWeb(t)
 	status.Role = "primary"
 	status.PrimaryAddr = ""
@@ -342,6 +353,7 @@ func TestPrimaryRendersNormally(t *testing.T) {
 // and found out during a failover. The DHCP settings are node-local, so a
 // replica holds its own and the next pull preserves them.
 func TestReplicaMaySaveTheDHCPForm(t *testing.T) {
+	t.Parallel()
 	h, _, srv, _, c, csrf := replicaWeb(t)
 
 	rec := postForm(t, h, PathDHCPSettings, dhcpFormValues(csrf), c)
@@ -385,6 +397,7 @@ func buttonTag(t *testing.T, body, label string) string {
 // The lease is seeded because the Reserve button lives in the lease-row loop.
 // Without one the row never renders and this test asserted nothing about it.
 func TestTheDHCPFormIsEditableOnAReplicaButReserveIsNot(t *testing.T) {
+	t.Parallel()
 	h, _, _, _, c, _ := replicaWeb(t, withDHCP(fakeDHCP{running: true}), func(o *Options) {
 		o.Leases = func() []dhcp.Lease {
 			return []dhcp.Lease{{
@@ -422,6 +435,7 @@ func storedSettings(t *testing.T, srv *Server) store.Settings {
 
 // Suggest fills the form in and saves nothing, which is why it is exempt.
 func TestSuggestOnAReplicaAnswersAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	h, _, srv, _, c, csrf := replicaWeb(t)
 	before := storedSettings(t, srv)
 	rec := postForm(t, h, PathDHCPSuggest, dhcpFormValues(csrf), c)
@@ -440,6 +454,7 @@ func TestSuggestOnAReplicaAnswersAndWritesNothing(t *testing.T) {
 // itself cannot be staged from a test: liveSettings and Set read the same
 // holder inside one request, with nothing in between to inject into.
 func TestTheDHCPSaveRefusalMatchesTheAPI(t *testing.T) {
+	t.Parallel()
 	_, _, srv, status, _, _ := replicaWeb(t)
 
 	code, msg := srv.dhcpSaveRefusal(settings.ErrReadOnlyReplica)
@@ -480,6 +495,7 @@ func TestTheDHCPSaveRefusalMatchesTheAPI(t *testing.T) {
 // The neighbouring DHCP post is a service write, which is replicated: it stays
 // refused, and the sweep above would not say so on its own if it were exempted.
 func TestReserveIsStillRefusedOnAReplica(t *testing.T) {
+	t.Parallel()
 	h, _, _, _, c, csrf := replicaWeb(t)
 	rec := postForm(t, h, "/dhcp/reserve",
 		url.Values{"csrf_token": {csrf}, "ip": {"192.168.1.50"}}, c)
@@ -491,6 +507,7 @@ func TestReserveIsStillRefusedOnAReplica(t *testing.T) {
 // Promotion widens the form to the whole row, on the next request rather than
 // the next restart.
 func TestPromotionRestoresTheServerSettingsForm(t *testing.T) {
+	t.Parallel()
 	h, _, srv, status, c, csrf := replicaWeb(t)
 	if rec := postForm(t, h, "/settings/server", validForm(csrf), c); rec.Code != http.StatusConflict {
 		t.Fatalf("POST /settings/server on a replica = %d, want 409", rec.Code)
@@ -507,6 +524,7 @@ func TestPromotionRestoresTheServerSettingsForm(t *testing.T) {
 // The admin account is node-local, so a replica's admin changes its own
 // password there; the primary's change never reaches it.
 func TestReplicaChangesItsOwnAdminPassword(t *testing.T) {
+	t.Parallel()
 	h, _, srv, _, c, csrf := replicaWeb(t)
 	rec := postForm(t, h, PathAccountPassword, url.Values{"csrf_token": {csrf}, "current_password": {testPassword},
 		"new_password": {"a-brand-new-password"}, "confirm": {"a-brand-new-password"}}, c)
@@ -521,6 +539,7 @@ func TestReplicaChangesItsOwnAdminPassword(t *testing.T) {
 // A replica's tokens are its own (owner answer Q1 A): the form is live there,
 // says it applies to this node only, and creating and revoking work.
 func TestReplicaManagesItsOwnTokens(t *testing.T) {
+	t.Parallel()
 	h, _, srv, _, c, csrf := replicaWeb(t)
 	body := get(t, h, "/settings/tokens", c).Body.String()
 	if !strings.Contains(body, "Tokens apply to this node only") || strings.Contains(body, `type="submit" disabled`) {

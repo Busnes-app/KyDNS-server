@@ -8,6 +8,7 @@ import (
 )
 
 func TestBlacklistsTabIsLinkedAndRequiresASession(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	if !strings.Contains(page(t, h, "/services", c), `href="/blacklists"`) {
 		t.Error("the navigation has no Blacklists link")
@@ -19,6 +20,7 @@ func TestBlacklistsTabIsLinkedAndRequiresASession(t *testing.T) {
 }
 
 func TestBlacklistsPageShowsStateAndWarnings(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	body := page(t, h, "/blacklists", c)
 	for _, want := range []string{"Blacklists", "steven-black", "Never loaded"} {
@@ -34,6 +36,7 @@ func TestBlacklistsPageShowsStateAndWarnings(t *testing.T) {
 }
 
 func TestTogglingFilteringOffWarnsOnThePage(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/blacklists/toggle", url.Values{"csrf_token": {csrf}}, c)
 	if rec.Code != http.StatusSeeOther {
@@ -56,6 +59,7 @@ func TestTogglingFilteringOffWarnsOnThePage(t *testing.T) {
 }
 
 func TestAddingAndRemovingACustomList(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/blacklists/lists/new", url.Values{
 		"name": {"custom"}, "url": {"https://lists.example/hosts"},
@@ -78,6 +82,7 @@ func TestAddingAndRemovingACustomList(t *testing.T) {
 }
 
 func TestBuiltinListCannotBeDeletedFromTheUI(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	lists, err := srv.o.Policy.Lists()
 	if err != nil {
@@ -104,6 +109,7 @@ func TestBuiltinListCannotBeDeletedFromTheUI(t *testing.T) {
 }
 
 func TestOneOffRulesRoundTripAndRejectConflicts(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/blacklists/rules/new", url.Values{
 		"kind": {"deny"}, "domain": {"Ads.Example."}, "csrf_token": {csrf},
@@ -123,6 +129,7 @@ func TestOneOffRulesRoundTripAndRejectConflicts(t *testing.T) {
 }
 
 func TestTestBoxNamesTheDecidingRule(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	if rec := postForm(t, h, "/blacklists/rules/new", url.Values{
 		"kind": {"deny"}, "domain": {"ads.example"}, "csrf_token": {csrf},
@@ -144,6 +151,7 @@ func TestTestBoxNamesTheDecidingRule(t *testing.T) {
 // A missing id means "refresh everything," but a typo in the id field must be
 // an error, not silently fall back to refreshing every list.
 func TestRefreshRejectsAnUnparseableID(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/blacklists/refresh", url.Values{
 		"id": {"not-a-number"}, "csrf_token": {csrf},
@@ -155,6 +163,7 @@ func TestRefreshRejectsAnUnparseableID(t *testing.T) {
 
 // Every mutating route must be CSRF-protected, like every other form.
 func TestBlacklistFormsRequireCSRF(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	for _, path := range []string{
 		"/blacklists/toggle", "/blacklists/lists/new", "/blacklists/lists/toggle",

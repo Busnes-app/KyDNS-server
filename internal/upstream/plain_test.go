@@ -64,6 +64,7 @@ func plainServer(t *testing.T, udpHandler, tcpHandler dns.HandlerFunc) string {
 }
 
 func TestPlainRoundTrip(t *testing.T) {
+	t.Parallel()
 	addr := plainServer(t,
 		func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) },
 		func(w dns.ResponseWriter, r *dns.Msg) { w.WriteMsg(answer(r)) })
@@ -84,6 +85,7 @@ func TestPlainRoundTrip(t *testing.T) {
 
 // A truncated UDP reply must be retried over TCP.
 func TestPlainRetriesTruncatedOverTCP(t *testing.T) {
+	t.Parallel()
 	tcpCalls := 0
 	addr := plainServer(t,
 		func(w dns.ResponseWriter, r *dns.Msg) {
@@ -106,6 +108,7 @@ func TestPlainRetriesTruncatedOverTCP(t *testing.T) {
 }
 
 func TestNewAll(t *testing.T) {
+	t.Parallel()
 	ups, err := NewAll([]string{"udp://192.168.1.1:53", "1.1.1.1:53"}, time.Second)
 	if err != nil {
 		t.Fatal(err)
@@ -124,6 +127,7 @@ func TestNewAll(t *testing.T) {
 }
 
 func TestNewRejectsUnbuildableTransport(t *testing.T) {
+	t.Parallel()
 	_, err := New(Spec{Raw: "x", Transport: Transport(99)}, time.Second)
 	if err == nil || !strings.Contains(err.Error(), "unsupported") {
 		t.Errorf("New() error = %v, want an unsupported-transport rejection", err)

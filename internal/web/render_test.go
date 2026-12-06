@@ -19,6 +19,7 @@ func static(t *testing.T, srv *Server, path string) *httptest.ResponseRecorder {
 }
 
 func TestStaticServesStylesheet(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 	rec := static(t, srv, "/static/app.css")
 	if rec.Code != http.StatusOK {
@@ -45,6 +46,7 @@ func TestStaticServesStylesheet(t *testing.T) {
 // The theme script runs before first paint from <head>, so every screen,
 // including the ones before a session exists, gets the stored palette.
 func TestThemeScriptIsLinkedAndEmbedded(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 	rec := static(t, srv, "/static/theme.js")
 	if rec.Code != http.StatusOK {
@@ -90,6 +92,7 @@ func TestThemeScriptIsLinkedAndEmbedded(t *testing.T) {
 // A page that links a favicon the binary does not embed shows a broken icon in
 // every tab, so the link and the file are checked together.
 func TestFaviconIsLinkedAndEmbedded(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 
 	rec := static(t, srv, "/static/favicon.svg")
@@ -112,6 +115,7 @@ func TestFaviconIsLinkedAndEmbedded(t *testing.T) {
 // ../assets/fonts, but the fonts live elsewhere. The embedded copy must be
 // fixed, and the referenced files must actually be present.
 func TestEmbeddedFontPathsResolve(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 
 	rec := static(t, srv, "/static/styles.css")
@@ -138,6 +142,7 @@ func TestEmbeddedFontPathsResolve(t *testing.T) {
 }
 
 func TestRenderIncludesNavAndAssets(t *testing.T) {
+	t.Parallel()
 	h, _ := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -161,6 +166,7 @@ func TestRenderIncludesNavAndAssets(t *testing.T) {
 // terms, so the sidebar licence line, the About dialog and the embedded licence
 // text are checked together.
 func TestNavFooterOpensLicense(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -233,6 +239,7 @@ func TestAboutVersionDropsDescribeSHA(t *testing.T) {
 }
 
 func TestRenderIncludesCSRFToken(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -247,6 +254,7 @@ func TestRenderIncludesCSRFToken(t *testing.T) {
 
 // The active nav item is marked, so the operator can tell where they are.
 func TestRenderMarksCurrentNav(t *testing.T) {
+	t.Parallel()
 	h, _ := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -259,6 +267,7 @@ func TestRenderMarksCurrentNav(t *testing.T) {
 // Templates must escape interpolated values. Operator input reaches the page
 // unfiltered otherwise.
 func TestTemplatesEscapeHTML(t *testing.T) {
+	t.Parallel()
 	_, srv := newWeb(t)
 	rec := httptest.NewRecorder()
 	srv.renderBare(rec, "login.html", map[string]any{
@@ -274,6 +283,7 @@ func TestTemplatesEscapeHTML(t *testing.T) {
 
 // An unknown page name is a 500, not a blank 200 that looks like success.
 func TestRenderUnknownPageFails(t *testing.T) {
+	t.Parallel()
 	h, _ := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)

@@ -40,6 +40,7 @@ func buildPolicy(t *testing.T, st *store.Store) *policy.Service {
 // a name a list blocks is served locally when it is a KyDNS service, and an
 // allow exception overrides the list for a public name.
 func TestLocalRecordAndAllowRuleBothWin(t *testing.T) {
+	t.Parallel()
 	st, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -137,6 +138,7 @@ func queryUDP(t *testing.T, server, name string, qtype uint16) *dns.Msg {
 // test that would catch a wiring inversion, such as passing the Service where
 // serve.go expects the Holder.
 func TestDNSServerWiredToARealHolderBlocksAndServesLocalNames(t *testing.T) {
+	t.Parallel()
 	st, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)

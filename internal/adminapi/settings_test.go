@@ -83,6 +83,7 @@ func testAPIWithSettings(t *testing.T) (*testSrv, *settings.Service) {
 }
 
 func TestGetSettings(t *testing.T) {
+	t.Parallel()
 	srv, _ := testAPIWithSettings(t)
 
 	rec := srv.do(t, "GET", "/api/v1/settings", "")
@@ -104,6 +105,7 @@ func TestGetSettings(t *testing.T) {
 // PATCH merges: an absent key keeps its value, matching the blacklist settings
 // endpoint and PATCH /services/{id}.
 func TestPatchSettingsIsPartial(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 
 	rec := srv.do(t, "PATCH", "/api/v1/settings", `{"ttl":120}`)
@@ -127,6 +129,7 @@ func TestPatchSettingsIsPartial(t *testing.T) {
 
 // An explicit empty list is a real instruction and must clear the value.
 func TestPatchSettingsExplicitEmptyList(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 
 	rec := srv.do(t, "PATCH", "/api/v1/settings", `{"reverse_zones":[]}`)
@@ -140,6 +143,7 @@ func TestPatchSettingsExplicitEmptyList(t *testing.T) {
 }
 
 func TestPatchSettingsRejectsPublicACL(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	before, _ := svc.Get()
 
@@ -157,6 +161,7 @@ func TestPatchSettingsRejectsPublicACL(t *testing.T) {
 }
 
 func TestPatchSettingsAcceptsConfirmedPublicACL(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 
 	rec := srv.do(t, "PATCH", "/api/v1/settings",
@@ -175,6 +180,7 @@ func TestPatchSettingsAcceptsConfirmedPublicACL(t *testing.T) {
 // "1.2.3.4/0" behaves as 0.0.0.0/0 but reads as a single host, so it must be
 // stored and returned in its masked, canonical form.
 func TestPatchSettingsStoresCanonicalPrefixes(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 
 	rec := srv.do(t, "PATCH", "/api/v1/settings",
@@ -215,6 +221,7 @@ func TestPatchSettingsStoresCanonicalPrefixes(t *testing.T) {
 
 // confirm_public is an instruction for this request, never a stored value.
 func TestConfirmPublicIsNotPersisted(t *testing.T) {
+	t.Parallel()
 	srv, _ := testAPIWithSettings(t)
 	srv.do(t, "PATCH", "/api/v1/settings",
 		`{"allow_query":["192.168.0.0/16","0.0.0.0/0"],"confirm_public":"0.0.0.0/0"}`)
@@ -229,6 +236,7 @@ func TestConfirmPublicIsNotPersisted(t *testing.T) {
 // allow_query as the confirmation: the handler must pass exactly what the
 // client sent in confirm_public, never anything derived from the request.
 func TestConfirmPublicCannotBeSelfSupplied(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	before, _ := svc.Get()
 
@@ -246,6 +254,7 @@ func TestConfirmPublicCannotBeSelfSupplied(t *testing.T) {
 
 // A backup that omits settings is not a backup.
 func TestExportIncludesSettings(t *testing.T) {
+	t.Parallel()
 	srv, _ := testAPIWithSettings(t)
 	rec := srv.do(t, "GET", "/api/v1/export?format=json", "")
 	if !strings.Contains(rec.Body.String(), `"settings"`) {
@@ -254,6 +263,7 @@ func TestExportIncludesSettings(t *testing.T) {
 }
 
 func TestImportRestoresSettings(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	rec := srv.do(t, "GET", "/api/v1/export?format=json", "")
 	doc := rec.Body.String()
@@ -276,6 +286,7 @@ func TestImportRestoresSettings(t *testing.T) {
 // not silently install an open resolver: it needs the same confirmation a
 // live edit does, so it is rejected rather than applied blind.
 func TestImportRejectsUnconfirmedPublicACL(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	before, _ := svc.Get()
 
@@ -299,6 +310,7 @@ func TestImportRejectsUnconfirmedPublicACL(t *testing.T) {
 // applied has to be caught before the first of them: a 400 that still leaves
 // the imported service being served is worse than either outcome alone.
 func TestImportMergeRejectsUnconfirmedPublicACLWithoutWritingTheRegistry(t *testing.T) {
+	t.Parallel()
 	srv, _ := testAPIWithSettings(t)
 
 	doc := `{"views":[],"services":[{"name":"sneaky","addresses":[{"address":"192.168.1.30"}]}],
@@ -321,6 +333,7 @@ func TestImportMergeRejectsUnconfirmedPublicACLWithoutWritingTheRegistry(t *test
 // Backing this up from a moment the server was exposed is the common case,
 // so this failure mode is not an edge case for that endpoint.
 func TestImportReplaceRejectsUnconfirmedPublicACLWithoutWipingServices(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	before, _ := svc.Get()
 	rec := srv.do(t, "POST", "/api/v1/services", `{"name":"kypost","addresses":[{"address":"192.168.1.20"}]}`)
@@ -359,6 +372,7 @@ func TestImportReplaceRejectsUnconfirmedPublicACLWithoutWipingServices(t *testin
 // checked, not applied, before ReplaceAll; they are only actually written
 // after the registry replace (and the blacklist doc) have both succeeded.
 func TestImportReplaceRejectsInvalidRegistryWithoutChangingSettings(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	before, _ := svc.Get()
 
@@ -396,6 +410,7 @@ func TestImportReplaceRejectsInvalidRegistryWithoutChangingSettings(t *testing.T
 // wired with an onApply that mirrors what Serve does for the ACL, and the
 // test observes the running ACL change through the HTTP layer.
 func TestPatchSettingsFansOutToTheLiveACL(t *testing.T) {
+	t.Parallel()
 	s, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -446,6 +461,7 @@ func TestPatchSettingsFansOutToTheLiveACL(t *testing.T) {
 // its json name, so a restore would silently switch the override back off and
 // the node would refuse to start DHCP at the next boot.
 func TestImportPreservesTheForeignOverride(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	srv.do(t, "PATCH", "/api/v1/settings", `{"dhcp_allow_foreign":true}`)
 	if cur, _ := svc.Get(); !cur.DHCPAllowForeign {

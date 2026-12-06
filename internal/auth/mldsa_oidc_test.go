@@ -16,6 +16,7 @@ import (
 )
 
 func TestSSOClientVerifiesMLDSA65AndMixedJWKS(t *testing.T) {
+	t.Parallel()
 	mlKey, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		t.Fatalf("generate ML-DSA-65 key: %v", err)
@@ -124,6 +125,7 @@ func TestSSOClientVerifiesMLDSA65AndMixedJWKS(t *testing.T) {
 }
 
 func TestStrongJWKSTransportRejectsMalformedMLDSA65(t *testing.T) {
+	t.Parallel()
 	badPub := base64.RawURLEncoding.EncodeToString(make([]byte, 32))
 	validLenPub := base64.RawURLEncoding.EncodeToString(make([]byte, 1952))
 	cases := []struct {

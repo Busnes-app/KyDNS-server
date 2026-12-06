@@ -49,6 +49,7 @@ func newAPIWithDiscovery(t *testing.T, on bool) (http.Handler, string) {
 }
 
 func TestLeasesEndpoint(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithProviders(t)
 	rec := do(t, h, "GET", "/api/v1/leases", tok, "")
 	if rec.Code != http.StatusOK {
@@ -70,6 +71,7 @@ func TestLeasesEndpoint(t *testing.T) {
 
 // With no provider attached the endpoint returns an empty list, not a 500.
 func TestLeasesEndpointWithoutProvider(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	rec := do(t, h, "GET", "/api/v1/leases", tok, "")
 	if rec.Code != http.StatusOK {
@@ -81,6 +83,7 @@ func TestLeasesEndpointWithoutProvider(t *testing.T) {
 }
 
 func TestPromoteEndpoint(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithProviders(t)
 	if rec := do(t, h, "POST", "/api/v1/leases/192.168.1.50/promote", tok, ""); rec.Code != http.StatusCreated {
 		t.Fatalf("promote = %d: %s", rec.Code, rec.Body)
@@ -92,6 +95,7 @@ func TestPromoteEndpoint(t *testing.T) {
 }
 
 func TestPromoteUnknownIPIs404(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithProviders(t)
 	if rec := do(t, h, "POST", "/api/v1/leases/10.0.0.1/promote", tok, ""); rec.Code != http.StatusNotFound {
 		t.Errorf("= %d, want 404", rec.Code)
@@ -99,6 +103,7 @@ func TestPromoteUnknownIPIs404(t *testing.T) {
 }
 
 func TestPromoteWithoutDiscoveryIs404(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/leases/192.168.1.50/promote", tok, ""); rec.Code != http.StatusNotFound {
 		t.Errorf("= %d, want 404 when discovery is off", rec.Code)
@@ -108,6 +113,7 @@ func TestPromoteWithoutDiscoveryIs404(t *testing.T) {
 // Discovery off refuses even with a lease provider still holding the lease:
 // the predicate decides, not whether leases happen to be in memory.
 func TestPromoteWithDiscoveryOffIs404(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithDiscovery(t, false)
 	rec := do(t, h, "POST", "/api/v1/leases/192.168.1.50/promote", tok, "")
 	if rec.Code != http.StatusNotFound {
@@ -120,6 +126,7 @@ func TestPromoteWithDiscoveryOffIs404(t *testing.T) {
 
 // Promoting twice conflicts: the name already exists as a service.
 func TestPromoteTwiceConflicts(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithProviders(t)
 	do(t, h, "POST", "/api/v1/leases/192.168.1.50/promote", tok, "")
 	if rec := do(t, h, "POST", "/api/v1/leases/192.168.1.50/promote", tok, ""); rec.Code != http.StatusConflict {
@@ -128,6 +135,7 @@ func TestPromoteTwiceConflicts(t *testing.T) {
 }
 
 func TestHealthEndpoint(t *testing.T) {
+	t.Parallel()
 	h, tok := newAPIWithProviders(t)
 	rec := do(t, h, "GET", "/api/v1/health", tok, "")
 	if rec.Code != http.StatusOK {
@@ -148,6 +156,7 @@ func TestHealthEndpoint(t *testing.T) {
 }
 
 func TestHealthEndpointRequiresAuth(t *testing.T) {
+	t.Parallel()
 	h, _ := newAPIWithProviders(t)
 	for _, path := range []string{"/api/v1/leases", "/api/v1/health"} {
 		if rec := do(t, h, "GET", path, "", ""); rec.Code != http.StatusUnauthorized {

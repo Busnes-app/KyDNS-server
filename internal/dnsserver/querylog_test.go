@@ -22,6 +22,7 @@ func entries(l *QueryLog, f QueryFilter) []QueryEntry {
 // query logging off, no client without log_client_ip, and nothing at all once
 // either is turned off again.
 func TestQueryLogFollowsTheLoggingOptIns(t *testing.T) {
+	t.Parallel()
 	h := zone.NewHolder(func() (zone.Input, error) {
 		return zone.Input{Zone: "home.arpa.", Services: []store.Service{{ID: 1, Name: "nas", Addresses: []store.Address{{Address: "192.168.1.30"}}}}}, nil
 	}, nil)
@@ -59,6 +60,7 @@ func TestQueryLogFollowsTheLoggingOptIns(t *testing.T) {
 
 // The ring keeps the newest entries and filters by suffix at label boundaries.
 func TestQueryLogRingAndFilters(t *testing.T) {
+	t.Parallel()
 	l := NewQueryLog(3)
 	l.SetOptIns(true, false)
 	at := time.Unix(1000, 0)
@@ -80,6 +82,7 @@ func TestQueryLogRingAndFilters(t *testing.T) {
 // A writer races the switch; the moment SetOptIns returns, no client remains,
 // though the writer keeps adding entries that carry one.
 func TestQueryLogOptOutCannotRace(t *testing.T) {
+	t.Parallel()
 	for range 50 {
 		l := NewQueryLog(64)
 		l.SetOptIns(true, true)

@@ -7,6 +7,7 @@ import (
 )
 
 func TestExportCarriesPolicyButNeverListBodies(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := newBlacklistAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/blacklists/lists", tok,
 		`{"name":"custom","url":"https://lists.example/hosts","format":"hosts","enabled":true,"interval_seconds":3600}`); rec.Code != http.StatusCreated {
@@ -36,6 +37,7 @@ func TestExportCarriesPolicyButNeverListBodies(t *testing.T) {
 }
 
 func TestImportReplaceRestoresThePolicy(t *testing.T) {
+	t.Parallel()
 	h, tok, svc := newBlacklistAPI(t)
 	doc := `{"views":[],"services":[],"records":[],"blacklist":{
 	  "enabled":false,"block_ttl":30,
@@ -77,6 +79,7 @@ func TestImportReplaceRestoresThePolicy(t *testing.T) {
 
 // A bad document must leave the previous policy untouched, not half-applied.
 func TestImportValidatesBeforeReplacing(t *testing.T) {
+	t.Parallel()
 	h, tok, svc := newBlacklistAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/blacklists/rules/deny", tok, `{"domain":"keep.example"}`); rec.Code != http.StatusCreated {
 		t.Fatal(rec.Body)
@@ -108,6 +111,7 @@ func TestImportValidatesBeforeReplacing(t *testing.T) {
 // A replace whose blacklist block the store would refuse is rejected before
 // the registry is wiped, not after.
 func TestImportReplaceFailingInPolicyKeepsRegistry(t *testing.T) {
+	t.Parallel()
 	h, tok, _ := newBlacklistAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/services", tok, `{"name":"keep","addresses":[{"address":"192.168.1.9"}]}`); rec.Code != http.StatusCreated {
 		t.Fatal(rec.Body)
@@ -129,6 +133,7 @@ func TestImportReplaceFailingInPolicyKeepsRegistry(t *testing.T) {
 
 // Merge adds without wiping, and an omitted blacklist block changes nothing.
 func TestImportMergeAddsAndOmissionChangesNothing(t *testing.T) {
+	t.Parallel()
 	h, tok, svc := newBlacklistAPI(t)
 	if rec := do(t, h, "POST", "/api/v1/blacklists/rules/deny", tok, `{"domain":"keep.example"}`); rec.Code != http.StatusCreated {
 		t.Fatal(rec.Body)

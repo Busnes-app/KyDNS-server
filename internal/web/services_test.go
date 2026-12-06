@@ -5,23 +5,42 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
+	"github.com/Busnes-app/kydns-server/internal/auth"
 	"github.com/Busnes-app/kydns-server/internal/health"
 	"github.com/Busnes-app/kydns-server/internal/store"
 )
 
+var (
+	testPasswordHashOnce sync.Once
+	testPasswordHashVal  string
+	testPasswordHashErr  error
+)
+
+func cachedTestPasswordHash(t *testing.T) string {
+	t.Helper()
+	testPasswordHashOnce.Do(func() {
+		testPasswordHashVal, testPasswordHashErr = auth.HashPassword(testPassword)
+	})
+	if testPasswordHashErr != nil {
+		t.Fatal(testPasswordHashErr)
+	}
+	return testPasswordHashVal
+}
+
 // loggedIn returns a handler, server, session cookie, and CSRF token.
+// It seeds the real Argon2id hash of testPassword once per test binary and
+// mints a session directly so non-auth tests do not repeat Argon2id hashing.
 func loggedIn(t *testing.T, tweak ...func(*Options)) (http.Handler, *Server, *http.Cookie, string) {
 	t.Helper()
 	h, srv := newWeb(t, tweak...)
-	setupAndLogin(t, h)
-	c := loginCookie(t, h)
-	sess, ok := srv.o.Sessions.Get(c.Value)
-	if !ok {
-		t.Fatal("no session")
+	if err := srv.o.Store.SetAdminPassword(cachedTestPasswordHash(t)); err != nil {
+		t.Fatal(err)
 	}
-	return h, srv, c, sess.CSRF
+	sess := srv.o.Sessions.CreateAuthenticated("", "", 0, srv.o.Sessions.RecoveryGeneration())
+	return h, srv, &http.Cookie{Name: auth.CookieName, Value: sess.ID}, sess.CSRF
 }
 
 // addView creates a view through the registry. The settings screen that
@@ -44,6 +63,7 @@ func page(t *testing.T, h http.Handler, path string, c *http.Cookie) string {
 }
 
 func TestServiceCreateAppearsInTable(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/services/new", url.Values{
 		"name": {"kypost"}, "address": {"192.168.1.20"}, "view": {""},
@@ -62,6 +82,7 @@ func TestServiceCreateAppearsInTable(t *testing.T) {
 
 // Untagged addresses must read as "all views", never as a blank cell.
 func TestUntaggedAddressLabelledAllViews(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"nas"}, "address": {"192.168.1.30"}, "csrf_token": {csrf},
@@ -72,6 +93,7 @@ func TestUntaggedAddressLabelledAllViews(t *testing.T) {
 }
 
 func TestServiceCreateWithViewTag(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addView(t, srv, "tailnet", "100.64.0.0/10")
 	rec := postForm(t, h, "/services/new", url.Values{
@@ -88,6 +110,7 @@ func TestServiceCreateWithViewTag(t *testing.T) {
 
 // The Tailscale workflow in the UI: one name, a second view-tagged address.
 func TestAddAddressToExistingService(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addView(t, srv, "tailnet", "100.64.0.0/10")
 	postForm(t, h, "/services/new", url.Values{
@@ -116,6 +139,7 @@ func TestAddAddressToExistingService(t *testing.T) {
 
 // A validation failure re-renders the form with the message, not a 500.
 func TestServiceValidationErrorRendersInline(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/services/new", url.Values{
 		"name": {"bad_name"}, "address": {"192.168.1.20"}, "csrf_token": {csrf},
@@ -132,6 +156,7 @@ func TestServiceValidationErrorRendersInline(t *testing.T) {
 }
 
 func TestServiceDelete(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"gone"}, "address": {"192.168.1.40"}, "csrf_token": {csrf},
@@ -153,6 +178,7 @@ func TestServiceDelete(t *testing.T) {
 
 // The view dropdown must offer every configured view plus the untagged option.
 func TestServiceFormListsViews(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	addView(t, srv, "tailnet", "100.64.0.0/10")
 	body := page(t, h, "/services", c)
@@ -167,6 +193,7 @@ func TestServiceFormListsViews(t *testing.T) {
 // The routing form is how an operator turns routing off without losing the
 // proxy address, to tell whether a problem is the app or the proxy.
 func TestServiceRoutingToggleOffKeepsProxyAddress(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"kypost"}, "address": {"192.168.1.30"},
@@ -196,6 +223,7 @@ func TestServiceRoutingToggleOffKeepsProxyAddress(t *testing.T) {
 }
 
 func TestServiceRoutingToggleOnWithAddress(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"kypost"}, "address": {"192.168.1.30"},
@@ -218,6 +246,7 @@ func TestServiceRoutingToggleOnWithAddress(t *testing.T) {
 }
 
 func TestServiceRoutingChangesAddress(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"kypost"}, "address": {"192.168.1.30"},
@@ -243,6 +272,7 @@ func TestServiceRoutingChangesAddress(t *testing.T) {
 // The property the routing form depends on: posting it must not disturb
 // anything routing does not own.
 func TestServiceRoutingPreservesUnrelatedFields(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addView(t, srv, "tailnet", "100.64.0.0/10")
 	postForm(t, h, "/services/new", url.Values{
@@ -284,6 +314,7 @@ func TestServiceRoutingPreservesUnrelatedFields(t *testing.T) {
 
 // Validation lives in the registry; the form must surface it, not bypass it.
 func TestServiceRoutingRejectsEmptyProxyAddress(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"kypost"}, "address": {"192.168.1.30"},
@@ -306,6 +337,7 @@ func TestServiceRoutingRejectsEmptyProxyAddress(t *testing.T) {
 }
 
 func TestServiceFormAcceptsProxyFields(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 
 	postForm(t, h, "/services/new", url.Values{
@@ -337,6 +369,7 @@ func TestServiceFormAcceptsProxyFields(t *testing.T) {
 // Keep the session endpoint compatible for existing clients after removing
 // health badges from the Services page.
 func TestHealthJSONServesTheBrowserSession(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Health = func() []health.Status {
 		return []health.Status{{ServiceID: 7, Name: "nas", State: "up"}}
@@ -364,6 +397,7 @@ func TestHealthJSONServesTheBrowserSession(t *testing.T) {
 }
 
 func TestHealthJSONRefusesWithoutASession(t *testing.T) {
+	t.Parallel()
 	h, _ := newWeb(t)
 	setupAndLogin(t, h)
 
@@ -378,6 +412,7 @@ func TestHealthJSONRefusesWithoutASession(t *testing.T) {
 }
 
 func TestServicesPageOmitsHealth(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"nas"}, "address": {"192.168.1.30"}, "csrf_token": {csrf},
@@ -397,6 +432,7 @@ func TestServicesPageOmitsHealth(t *testing.T) {
 // A refused edit of an existing service reports beside the page, not by
 // opening "Add a service" with the edit's values, which invites a second one.
 func TestRefusedServiceEditDoesNotOpenTheAddDialog(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{"name": {"kypost"}, "address": {"192.168.1.30"}, "csrf_token": {csrf}}, c)
 	svcs, _ := srv.o.Registry.Services()

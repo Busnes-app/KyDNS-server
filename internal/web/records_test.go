@@ -9,6 +9,7 @@ import (
 )
 
 func TestRecordCreateAndList(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/records/new", url.Values{
 		"name": {"printer.home.arpa."}, "type": {"A"}, "value": {"192.168.1.50"},
@@ -26,6 +27,7 @@ func TestRecordCreateAndList(t *testing.T) {
 }
 
 func TestRecordTypeDropdownIsLimitedToV1Types(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	body := page(t, h, "/records", c)
 	for _, want := range []string{`value="A"`, `value="AAAA"`, `value="CNAME"`, `value="PTR"`} {
@@ -41,6 +43,7 @@ func TestRecordTypeDropdownIsLimitedToV1Types(t *testing.T) {
 }
 
 func TestRecordRejectsUnsupportedType(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/records/new", url.Values{
 		"name": {"x.home.arpa."}, "type": {"TXT"}, "value": {"hello"}, "csrf_token": {csrf},
@@ -51,6 +54,7 @@ func TestRecordRejectsUnsupportedType(t *testing.T) {
 }
 
 func TestRecordRejectsOutOfZoneName(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/records/new", url.Values{
 		"name": {"evil.example.com."}, "type": {"A"}, "value": {"192.168.1.1"}, "csrf_token": {csrf},
@@ -63,6 +67,7 @@ func TestRecordRejectsOutOfZoneName(t *testing.T) {
 // A rejected record reopens the add dialog with what was typed and the reason
 // inside it, so the operator fixes one field instead of retyping the form.
 func TestRecordRejectionReopensTheAddDialog(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/records/new", url.Values{
 		"name": {"typed.home.arpa."}, "type": {"AAAA"}, "value": {"not-an-address"}, "csrf_token": {csrf},
@@ -85,6 +90,7 @@ func TestRecordRejectionReopensTheAddDialog(t *testing.T) {
 // A PTR must live under in-addr.arpa, not merely under .arpa — the private
 // domain home.arpa is itself under .arpa.
 func TestRecordRejectsPTROutsideReverseNamespace(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	rec := postForm(t, h, "/records/new", url.Values{
 		"name": {"x.home.arpa."}, "type": {"PTR"}, "value": {"y.home.arpa."}, "csrf_token": {csrf},
@@ -95,6 +101,7 @@ func TestRecordRejectsPTROutsideReverseNamespace(t *testing.T) {
 }
 
 func TestRecordWithViewTag(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	addView(t, srv, "tailnet", "100.64.0.0/10")
 	rec := postForm(t, h, "/records/new", url.Values{
@@ -110,6 +117,7 @@ func TestRecordWithViewTag(t *testing.T) {
 }
 
 func TestRecordDelete(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/records/new", url.Values{
 		"name": {"temp.home.arpa."}, "type": {"A"}, "value": {"192.168.1.60"}, "csrf_token": {csrf},
@@ -130,6 +138,7 @@ func TestRecordDelete(t *testing.T) {
 
 // Services and Blacklists reopen their add dialogs the same way Records does.
 func TestAddDialogsReopenWithTypedValues(t *testing.T) {
+	t.Parallel()
 	h, _, c, csrf := loggedIn(t)
 	for _, tc := range []struct {
 		path, dialog string
@@ -160,6 +169,7 @@ var elementID = regexp.MustCompile(` id="([^"]+)"`)
 // An add form moved into a dialog must leave no copy behind on the page: a
 // leftover half-form duplicated the Services field IDs once.
 func TestAddPagesHaveUniqueIDs(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	for _, path := range []string{"/records", "/services", "/blacklists"} {
 		seen := map[string]bool{}

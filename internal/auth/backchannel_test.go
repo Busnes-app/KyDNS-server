@@ -36,6 +36,7 @@ func signJWT(t *testing.T, key *rsa.PrivateKey, header map[string]string, claims
 }
 
 func TestVerifyLogoutToken(t *testing.T) {
+	t.Parallel()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
@@ -147,6 +148,7 @@ func TestVerifyLogoutToken(t *testing.T) {
 
 // A failed discovery is answered from cache for a while, then retried.
 func TestLogoutVerifierRetriesFailedDiscovery(t *testing.T) {
+	t.Parallel()
 	var discoveries atomic.Int32
 	idp := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		discoveries.Add(1)
@@ -172,6 +174,7 @@ func TestLogoutVerifierRetriesFailedDiscovery(t *testing.T) {
 }
 
 func TestBackchannelLogoutScopesSessions(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, time.Hour)
 	login := func(iss, sub, sid string) *Session {
 		sess, ok := s.CreateSSOLogin(SSOLogin{Issuer: iss, Subject: sub, SID: sid, IssuedAt: time.Now()}, "", "", 0, time.Time{})

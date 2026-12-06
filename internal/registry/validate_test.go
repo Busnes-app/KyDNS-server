@@ -7,6 +7,7 @@ import (
 )
 
 func TestValidateLabel(t *testing.T) {
+	t.Parallel()
 	valid := []string{"a", "kypost", "web-mail", "n1", strings.Repeat("x", 63)}
 	invalid := []string{"", "-lead", "trail-", "under_score", "has.dot", strings.Repeat("x", 64), "UPPER!"}
 	for _, s := range valid {
@@ -22,6 +23,7 @@ func TestValidateLabel(t *testing.T) {
 }
 
 func TestValidateNameRequiresPrivateDomain(t *testing.T) {
+	t.Parallel()
 	const zone = "home.arpa."
 	if err := ValidateName("kypost.home.arpa.", zone); err != nil {
 		t.Errorf("in-zone name rejected: %v", err)
@@ -40,6 +42,7 @@ func TestValidateNameRequiresPrivateDomain(t *testing.T) {
 // RFC 1035 caps a name at 255 wire octets: 253 characters without the
 // trailing dot, 254 with it.
 func TestValidateNameLengthBoundary(t *testing.T) {
+	t.Parallel()
 	labels := strings.Repeat(strings.Repeat("a", 63)+".", 3)
 	ok := labels + strings.Repeat("d", 51) + ".home.arpa." // 254 with the dot
 	if len(ok) != 254 {
@@ -54,6 +57,7 @@ func TestValidateNameLengthBoundary(t *testing.T) {
 }
 
 func TestNormalize(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"KyPost.Home.Arpa":  "kypost.home.arpa.",
 		"kypost.home.arpa.": "kypost.home.arpa.",
@@ -65,6 +69,7 @@ func TestNormalize(t *testing.T) {
 }
 
 func TestValidateAddress(t *testing.T) {
+	t.Parallel()
 	for _, s := range []string{"192.168.1.20", "100.101.102.103", "fd00::1"} {
 		if err := ValidateAddress(s); err != nil {
 			t.Errorf("ValidateAddress(%q) = %v, want nil", s, err)
@@ -78,6 +83,7 @@ func TestValidateAddress(t *testing.T) {
 }
 
 func TestValidateRecordType(t *testing.T) {
+	t.Parallel()
 	for _, s := range []string{"A", "AAAA", "CNAME", "PTR"} {
 		if err := ValidateRecordType(s); err != nil {
 			t.Errorf("ValidateRecordType(%q) = %v, want nil", s, err)
@@ -93,6 +99,7 @@ func TestValidateRecordType(t *testing.T) {
 // The error must name the offending field so the CLI and the UI render the
 // same failure.
 func TestValidationErrorCarriesField(t *testing.T) {
+	t.Parallel()
 	err := ValidateAddress("nope")
 	var ve *ValidationError
 	if !errors.As(err, &ve) {
@@ -104,6 +111,7 @@ func TestValidationErrorCarriesField(t *testing.T) {
 }
 
 func TestValidateMAC(t *testing.T) {
+	t.Parallel()
 	good := []string{
 		"aa:bb:cc:dd:ee:ff",
 		"AA:BB:CC:DD:EE:FF",
@@ -134,6 +142,7 @@ func TestValidateMAC(t *testing.T) {
 // so if they ever diverge. A reservation and a lease compare as plain strings,
 // so divergence would silently stop matching them.
 func TestNormalizeMAC(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ in, want string }{
 		{"AA:BB:CC:DD:EE:FF", "aa:bb:cc:dd:ee:ff"},
 		{"aa-bb-cc-dd-ee-ff", "aa:bb:cc:dd:ee:ff"},

@@ -82,6 +82,7 @@ func dhcpConfigured(t *testing.T, svc *settings.Service) store.Settings {
 // The whole shape of this task in one test: a replica may configure DHCP, it
 // still must not serve it, and promotion starts it without a restart.
 func TestAReplicaConfiguresDHCPWithoutServingItAndPromotionStartsIt(t *testing.T) {
+	t.Parallel()
 	r := newReplicaDHCPRig(t)
 
 	if err := r.svc.Set(dhcpConfigured(t, r.svc), ""); err != nil {
@@ -117,6 +118,7 @@ func TestAReplicaConfiguresDHCPWithoutServingItAndPromotionStartsIt(t *testing.T
 // The exemption is scoped at the settings service, so it holds for whatever
 // calls it - not only for the two routes the gates let through.
 func TestAReplicaCannotChangeANonDHCPSettingThroughTheSameService(t *testing.T) {
+	t.Parallel()
 	r := newReplicaDHCPRig(t)
 	v := dhcpConfigured(t, r.svc)
 	v.Upstreams = []string{"udp://9.9.9.9:53"}

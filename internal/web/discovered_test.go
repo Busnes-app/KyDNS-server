@@ -10,6 +10,7 @@ import (
 )
 
 func TestDiscoveredListsLeases(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	srv.o.Leases = func() []dhcp.Lease {
 		return []dhcp.Lease{
@@ -28,6 +29,7 @@ func TestDiscoveredListsLeases(t *testing.T) {
 
 // With discovery off the screen says so rather than showing an empty table.
 func TestDiscoveredOffSaysSo(t *testing.T) {
+	t.Parallel()
 	h, _, c, _ := loggedIn(t)
 	body := page(t, h, "/discovered", c)
 	if !strings.Contains(body, "dhcp_lease_file") {
@@ -40,6 +42,7 @@ func TestDiscoveredOffSaysSo(t *testing.T) {
 // signal would claim discovery was enabled forever and render the explanatory
 // empty state as an empty table.
 func TestDiscoveredOnOffFollowsDiscoveryOn(t *testing.T) {
+	t.Parallel()
 	h, srv, c, _ := loggedIn(t)
 	on := false
 	srv.o.Leases = func() []dhcp.Lease {
@@ -68,6 +71,7 @@ func TestDiscoveredOnOffFollowsDiscoveryOn(t *testing.T) {
 // A lease shadowed by a service must be marked, not silently listed as though
 // it were resolving.
 func TestShadowedLeaseIsMarked(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/services/new", url.Values{
 		"name": {"laptop"}, "address": {"192.168.1.99"}, "csrf_token": {csrf},
@@ -84,6 +88,7 @@ func TestShadowedLeaseIsMarked(t *testing.T) {
 
 // A manual record outranks a lease too, so it shadows just as a service does.
 func TestLeaseShadowedByManualRecord(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	postForm(t, h, "/records/new", url.Values{
 		"name": {"printer.home.arpa."}, "type": {"A"}, "value": {"192.168.1.99"},
@@ -99,6 +104,7 @@ func TestLeaseShadowedByManualRecord(t *testing.T) {
 }
 
 func TestPromoteLeaseCreatesService(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	srv.o.Leases = func() []dhcp.Lease {
 		return []dhcp.Lease{{Hostname: "laptop", IP: "192.168.1.50", MAC: "aa:bb:cc:dd:ee:01"}}
@@ -128,6 +134,7 @@ func TestPromoteLeaseCreatesService(t *testing.T) {
 }
 
 func TestPromoteUnknownLeaseFails(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	srv.o.Leases = func() []dhcp.Lease { return nil }
 	srv.o.DiscoveryOn = func() bool { return true }
@@ -143,6 +150,7 @@ func TestPromoteUnknownLeaseFails(t *testing.T) {
 // in the MAC column. Promote names an address; an identifier it cannot reserve
 // with must cost the name, not the promotion.
 func TestPromoteKeepsTheNameWhenTheLeaseCarriesNoMAC(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	srv.o.Leases = func() []dhcp.Lease {
 		return []dhcp.Lease{{Hostname: "printer", IP: "192.168.1.51", MAC: "163461164"}}
@@ -169,6 +177,7 @@ func TestPromoteKeepsTheNameWhenTheLeaseCarriesNoMAC(t *testing.T) {
 // One device with two hostnames holds two leases on one MAC. The second
 // promote gets a name without a reservation; only one service may claim a MAC.
 func TestPromoteOfASecondLeaseOnOneMACKeepsTheName(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	srv.o.Leases = func() []dhcp.Lease {
 		return []dhcp.Lease{

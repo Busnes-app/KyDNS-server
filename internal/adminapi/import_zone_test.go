@@ -15,6 +15,7 @@ import (
 // nas.lan. records, and a fresh install still has home.arpa. Its settings name
 // the domain, so they must land before the records are checked against it.
 func TestImportBringsItsOwnPrivateDomain(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []string{"replace", "merge"} {
 		t.Run(mode, func(t *testing.T) {
 			s, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
@@ -58,6 +59,7 @@ func TestImportBringsItsOwnPrivateDomain(t *testing.T) {
 // A document whose records do not fit its own domain is refused before its
 // settings change anything.
 func TestImportReplaceChecksTheRegistryBeforeTheDomainMoves(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	dto := toSettingsDTO(validStoredSettings())
 	dto.PrivateDomain = "lan"
@@ -76,6 +78,7 @@ func TestImportReplaceChecksTheRegistryBeforeTheDomainMoves(t *testing.T) {
 // Sol's case: a constraint only the store enforces (two services with one
 // name) must not leave the domain moved behind a refused replace.
 func TestImportReplaceRefusedByTheStoreLeavesTheDomain(t *testing.T) {
+	t.Parallel()
 	srv, svc := testAPIWithSettings(t)
 	dto := toSettingsDTO(validStoredSettings())
 	dto.PrivateDomain = "lan"
@@ -99,6 +102,7 @@ func TestImportReplaceRefusedByTheStoreLeavesTheDomain(t *testing.T) {
 // overlapping domains that would turn nas.lan.home.arpa. into
 // nas.lan.lan.home.arpa., and rewrite a target in the old domain.
 func TestImportReplaceKeepsTheDocumentsRecordsVerbatim(t *testing.T) {
+	t.Parallel()
 	s, err := store.Open(filepath.Join(t.TempDir(), "kydns.db"))
 	if err != nil {
 		t.Fatal(err)

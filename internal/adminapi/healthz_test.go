@@ -10,6 +10,7 @@ import (
 )
 
 func TestHealthzPublicAliasesShareCachedCheck(t *testing.T) {
+	t.Parallel()
 	calls := 0
 	h := NewAPI(nil, nil, nil).WithHealthCheck(func(context.Context) error {
 		calls++
@@ -31,6 +32,7 @@ func TestHealthzPublicAliasesShareCachedCheck(t *testing.T) {
 }
 
 func TestHealthzHidesDatabaseFailure(t *testing.T) {
+	t.Parallel()
 	const secret = "sqlite path /private/kydns.db"
 	h := NewAPI(nil, nil, nil).WithHealthCheck(func(context.Context) error {
 		return errors.New(secret)

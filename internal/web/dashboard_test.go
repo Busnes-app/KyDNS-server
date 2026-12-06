@@ -10,6 +10,7 @@ import (
 )
 
 func TestDashboardShowsRefusalCounters(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -29,6 +30,7 @@ func TestDashboardShowsRefusalCounters(t *testing.T) {
 }
 
 func TestDashboardWithoutBanner(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -41,6 +43,7 @@ func TestDashboardWithoutBanner(t *testing.T) {
 
 // Condition 2 reaches the dashboard too, before any client has been refused.
 func TestDashboardBannerForUnreachableView(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -62,6 +65,7 @@ func TestDashboardBannerForUnreachableView(t *testing.T) {
 // all-encrypted list with every entry timing out rendered identically to a
 // healthy system.
 func TestDashboardBannerWhenEveryUpstreamIsDown(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -86,6 +90,7 @@ func TestDashboardBannerWhenEveryUpstreamIsDown(t *testing.T) {
 
 // The same wiring with everything working stays quiet, chips included.
 func TestDashboardQuietWhenUpstreamsAreHealthy(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -106,6 +111,7 @@ func TestDashboardQuietWhenUpstreamsAreHealthy(t *testing.T) {
 // counts, so success was invisible. The traffic numbers have to be on the page
 // server-side, not only in the JSON the charts poll.
 func TestDashboardShowsTrafficCounters(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -127,6 +133,7 @@ func TestDashboardShowsTrafficCounters(t *testing.T) {
 }
 
 func TestDashboardMountsTheCharts(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)
@@ -147,6 +154,7 @@ func TestDashboardMountsTheCharts(t *testing.T) {
 }
 
 func TestDashboardListsTopBlockedNames(t *testing.T) {
+	t.Parallel()
 	h, srv := newWeb(t)
 	setupAndLogin(t, h)
 	c := loginCookie(t, h)

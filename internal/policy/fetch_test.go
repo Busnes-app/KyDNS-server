@@ -19,6 +19,7 @@ func newTestFetcher(t *testing.T, srv *httptest.Server) *Fetcher {
 }
 
 func TestFetchReturnsBodyAndValidators(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("ETag", `W/"v1"`)
 		w.Header().Set("Last-Modified", "Mon, 01 Jan 2026 00:00:00 GMT")
@@ -42,6 +43,7 @@ func TestFetchReturnsBodyAndValidators(t *testing.T) {
 }
 
 func TestFetchSendsValidatorsAndHandles304(t *testing.T) {
+	t.Parallel()
 	var gotETag, gotSince, gotUA, gotCookie string
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotETag = r.Header.Get("If-None-Match")
@@ -72,6 +74,7 @@ func TestFetchSendsValidatorsAndHandles304(t *testing.T) {
 }
 
 func TestFetchRefusesPlainHTTP(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ads.example\n"))
 	}))
@@ -82,6 +85,7 @@ func TestFetchRefusesPlainHTTP(t *testing.T) {
 }
 
 func TestFetchRefusesARedirectOffHTTPS(t *testing.T) {
+	t.Parallel()
 	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ads.example\n"))
 	}))
@@ -96,6 +100,7 @@ func TestFetchRefusesARedirectOffHTTPS(t *testing.T) {
 }
 
 func TestFetchRefusesAnEndlessRedirectChain(t *testing.T) {
+	t.Parallel()
 	var srv *httptest.Server
 	srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, srv.URL+"/again", http.StatusFound)
@@ -107,6 +112,7 @@ func TestFetchRefusesAnEndlessRedirectChain(t *testing.T) {
 }
 
 func TestFetchRefusesAnOversizedBody(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for i := 0; i < 200; i++ {
 			w.Write([]byte(strings.Repeat("x", 1024)))
@@ -121,6 +127,7 @@ func TestFetchRefusesAnOversizedBody(t *testing.T) {
 }
 
 func TestFetchReportsAnErrorStatus(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "gone", http.StatusNotFound)
 	}))

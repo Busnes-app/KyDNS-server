@@ -16,6 +16,7 @@ func prefixes(t *testing.T, ss ...string) []netip.Prefix {
 }
 
 func TestACLAllowsListedAndRefusesOthers(t *testing.T) {
+	t.Parallel()
 	a := NewACL(prefixes(t, "192.168.0.0/16", "127.0.0.0/8"))
 	for in, want := range map[string]bool{
 		"192.168.1.5":     true,
@@ -31,6 +32,7 @@ func TestACLAllowsListedAndRefusesOthers(t *testing.T) {
 
 // A dual-stack listener reports v4 peers as ::ffff:a.b.c.d.
 func TestACLUnmapsV4InV6(t *testing.T) {
+	t.Parallel()
 	a := NewACL(prefixes(t, "192.168.1.0/24"))
 	if !a.Allow(netip.MustParseAddr("::ffff:192.168.1.5")) {
 		t.Error("v4-mapped address refused, want allowed")
@@ -38,6 +40,7 @@ func TestACLUnmapsV4InV6(t *testing.T) {
 }
 
 func TestACLCountsRefusalsAndBucketsCGNAT(t *testing.T) {
+	t.Parallel()
 	a := NewACL(prefixes(t, "192.168.0.0/16"))
 	a.Allow(netip.MustParseAddr("192.168.1.5"))   // allowed, not counted
 	a.Allow(netip.MustParseAddr("8.8.8.8"))       // refused, not CGNAT
@@ -58,6 +61,7 @@ func TestACLCountsRefusalsAndBucketsCGNAT(t *testing.T) {
 
 // 100.128.0.1 is outside 100.64.0.0/10 and must not land in the CGNAT bucket.
 func TestACLCGNATBoundary(t *testing.T) {
+	t.Parallel()
 	a := NewACL(nil)
 	a.Allow(netip.MustParseAddr("100.128.0.1"))
 	if s := a.Stats(); s.CGNAT != 0 {
@@ -66,6 +70,7 @@ func TestACLCGNATBoundary(t *testing.T) {
 }
 
 func TestRecentCGNATRefusal(t *testing.T) {
+	t.Parallel()
 	a := NewACL(nil)
 	if a.RecentCGNATRefusal(time.Hour) {
 		t.Error("RecentCGNATRefusal() = true with no refusals")
@@ -80,6 +85,7 @@ func TestRecentCGNATRefusal(t *testing.T) {
 }
 
 func TestEmptyACLRefusesEverything(t *testing.T) {
+	t.Parallel()
 	if NewACL(nil).Allow(netip.MustParseAddr("192.168.1.1")) {
 		t.Error("empty ACL allowed a query, want default-closed")
 	}
@@ -87,6 +93,7 @@ func TestEmptyACLRefusesEverything(t *testing.T) {
 
 // An unmasked prefix in the allow list must still cover its whole network.
 func TestACLMasksPrefixes(t *testing.T) {
+	t.Parallel()
 	a := NewACL(prefixes(t, "192.168.1.5/24"))
 	if !a.Allow(netip.MustParseAddr("192.168.1.99")) {
 		t.Error("unmasked allow prefix did not cover its network")
@@ -95,6 +102,7 @@ func TestACLMasksPrefixes(t *testing.T) {
 
 // An invalid source address is refused rather than panicking.
 func TestACLRefusesInvalidAddr(t *testing.T) {
+	t.Parallel()
 	a := NewACL(prefixes(t, "0.0.0.0/0"))
 	if a.Allow(netip.Addr{}) {
 		t.Error("Allow(invalid) = true, want false")
@@ -102,6 +110,7 @@ func TestACLRefusesInvalidAddr(t *testing.T) {
 }
 
 func TestACLReplace(t *testing.T) {
+	t.Parallel()
 	lan := netip.MustParsePrefix("192.168.0.0/16")
 	tail := netip.MustParsePrefix("100.64.0.0/10")
 	acl := NewACL([]netip.Prefix{lan})
@@ -129,6 +138,7 @@ func TestACLReplace(t *testing.T) {
 // Replace must mask, exactly as NewACL does, or a host-bit-carrying prefix
 // silently matches nothing.
 func TestACLReplaceMasks(t *testing.T) {
+	t.Parallel()
 	acl := NewACL(nil)
 	acl.Replace([]netip.Prefix{netip.MustParsePrefix("192.168.1.99/24")})
 	if !acl.Allow(netip.MustParseAddr("192.168.1.5")) {
@@ -139,6 +149,7 @@ func TestACLReplaceMasks(t *testing.T) {
 // Counters describe the process, not the current policy, so a swap must not
 // reset them.
 func TestACLReplaceKeepsCounters(t *testing.T) {
+	t.Parallel()
 	acl := NewACL(nil)
 	acl.Allow(netip.MustParseAddr("8.8.8.8"))
 	acl.Replace([]netip.Prefix{netip.MustParsePrefix("192.168.0.0/16")})
@@ -149,6 +160,7 @@ func TestACLReplaceKeepsCounters(t *testing.T) {
 
 // Readers must not tear while the list is replaced. Meaningful only with -race.
 func TestACLReplaceUnderConcurrentReads(t *testing.T) {
+	t.Parallel()
 	acl := NewACL([]netip.Prefix{netip.MustParsePrefix("192.168.0.0/16")})
 	done := make(chan struct{})
 	go func() {

@@ -48,6 +48,7 @@ func rdnssOn() store.Settings {
 }
 
 func TestRDNSSRunnerLifecycle(t *testing.T) {
+	t.Parallel()
 	h := newRDNSSHarness(":53")
 	h.r.Reconcile(store.Settings{}) // off
 	if len(h.starts) != 0 {
@@ -77,6 +78,7 @@ func TestRDNSSRunnerLifecycle(t *testing.T) {
 }
 
 func TestRDNSSRunnerReplicaNeverSends(t *testing.T) {
+	t.Parallel()
 	h := newRDNSSHarness(":53")
 	h.r.Reconcile(rdnssOn())
 	h.role = RoleReplica
@@ -90,6 +92,7 @@ func TestRDNSSRunnerReplicaNeverSends(t *testing.T) {
 }
 
 func TestRDNSSRunnerRefusals(t *testing.T) {
+	t.Parallel()
 	h := newRDNSSHarness(":53")
 	h.r.qualifies = func(string) error { return errors.New("bridged") }
 	h.r.Reconcile(rdnssOn())
@@ -117,6 +120,7 @@ func TestRDNSSRunnerRefusals(t *testing.T) {
 }
 
 func TestListensOn(t *testing.T) {
+	t.Parallel()
 	a := netip.MustParseAddr("fd00::53")
 	for listen, ok := range map[string]bool{
 		":53": true, "[::]:53": true, "[fd00::53]:53": true, "dns.example:53": true,

@@ -83,6 +83,7 @@ func allowLoopback(t *testing.T) []netip.Prefix { return prefixes(t, "127.0.0.0/
 
 // The headline behavior: one name, two source addresses, two answers.
 func TestSplitHorizonOverTheWire(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 
 	lan := queryFrom(t, addr, "127.0.0.2", "kypost.home.arpa.", dns.TypeA)
@@ -96,6 +97,7 @@ func TestSplitHorizonOverTheWire(t *testing.T) {
 }
 
 func TestRefusedWhenOutsideACL(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, prefixes(t, "192.168.0.0/16"))
 	resp := queryFrom(t, addr, "127.0.0.2", "kypost.home.arpa.", dns.TypeA)
 	if resp.Rcode != dns.RcodeRefused {
@@ -104,6 +106,7 @@ func TestRefusedWhenOutsideACL(t *testing.T) {
 }
 
 func TestForwardsUnknownName(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 	resp := queryFrom(t, addr, "127.0.0.2", "example.com.", dns.TypeA)
 	if resp.Rcode != dns.RcodeSuccess || len(resp.Answer) == 0 {
@@ -115,6 +118,7 @@ func TestForwardsUnknownName(t *testing.T) {
 }
 
 func TestNXDOMAINInsideZone(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 	resp := queryFrom(t, addr, "127.0.0.2", "nope.home.arpa.", dns.TypeA)
 	if resp.Rcode != dns.RcodeNameError {
@@ -123,6 +127,7 @@ func TestNXDOMAINInsideZone(t *testing.T) {
 }
 
 func TestNotImplementedForNonQueryOpcode(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 	c := &dns.Client{Net: "udp", Timeout: 3 * time.Second}
 	m := new(dns.Msg)
@@ -138,6 +143,7 @@ func TestNotImplementedForNonQueryOpcode(t *testing.T) {
 }
 
 func TestRefusedForNonINClass(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 	c := &dns.Client{Net: "udp", Timeout: 3 * time.Second}
 	m := new(dns.Msg)
@@ -154,6 +160,7 @@ func TestRefusedForNonINClass(t *testing.T) {
 }
 
 func TestServfailWhenSnapshotMissingAndUpstreamsDown(t *testing.T) {
+	t.Parallel()
 	h := zone.NewHolder(func() (zone.Input, error) { return zone.Input{Zone: "home.arpa."}, nil }, nil)
 	addr := startUDP(t, New(Options{
 		Holder:    h, // never rebuilt: Current() is nil
@@ -170,6 +177,7 @@ func TestServfailWhenSnapshotMissingAndUpstreamsDown(t *testing.T) {
 // A name inside the zone is still answered authoritatively even with every
 // upstream down: forwarding failures must not affect local names.
 func TestAuthoritativeUnaffectedByUpstreamFailure(t *testing.T) {
+	t.Parallel()
 	h := zone.NewHolder(func() (zone.Input, error) {
 		return zone.Input{
 			Zone:     "home.arpa.",
@@ -193,6 +201,7 @@ func TestAuthoritativeUnaffectedByUpstreamFailure(t *testing.T) {
 }
 
 func TestShutdownIsClean(t *testing.T) {
+	t.Parallel()
 	srv := New(Options{
 		Holder: zone.NewHolder(func() (zone.Input, error) { return zone.Input{Zone: "home.arpa."}, nil }, nil),
 		ACL:    NewACL(nil),
@@ -207,6 +216,7 @@ func TestShutdownIsClean(t *testing.T) {
 
 // TCP must be served as well as UDP.
 func TestTCPListener(t *testing.T) {
+	t.Parallel()
 	h := zone.NewHolder(func() (zone.Input, error) {
 		return zone.Input{
 			Zone:     "home.arpa.",
@@ -244,6 +254,7 @@ func TestTCPListener(t *testing.T) {
 // A client that did not offer EDNS0 must not be handed an OPT record back, even
 // though the forwarder always uses EDNS0 upstream.
 func TestForwardedReplyHasNoOPTForAPlainClient(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 	resp := queryFrom(t, addr, "127.0.0.1", "example.com.", dns.TypeA)
 	if resp.IsEdns0() != nil {
@@ -253,6 +264,7 @@ func TestForwardedReplyHasNoOPTForAPlainClient(t *testing.T) {
 
 // A client that did ask for DNSSEC records still gets an OPT record back.
 func TestForwardedReplyKeepsOPTForAnEDNSClient(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 	c := &dns.Client{
 		Net:     "udp",
@@ -277,6 +289,7 @@ func TestForwardedReplyKeepsOPTForAnEDNSClient(t *testing.T) {
 // query (a cache miss) and a repeat of the same query (a cache hit), since a
 // cache that mishandled the OPT record would only show it on the second.
 func TestServerReadsClientDOBit(t *testing.T) {
+	t.Parallel()
 	for _, do := range []bool{true, false} {
 		addr := newTestServer(t, allowLoopback(t))
 		c := &dns.Client{
@@ -306,6 +319,7 @@ func TestServerReadsClientDOBit(t *testing.T) {
 // The validator's verdict reaches the client: SERVFAIL, with its EDE for a
 // client that speaks EDNS0 and without an OPT for one that does not.
 func TestForwardedBogusKeepsEDE(t *testing.T) {
+	t.Parallel()
 	addr := forwardOnlyServer(t, edeServfailUpstream("tls://192.0.2.1:853", true, dns.ExtendedErrorCodeDNSBogus))
 	m := new(dns.Msg)
 	m.SetQuestion("forged.example.com.", dns.TypeA)
@@ -374,6 +388,7 @@ func udpExchange(t *testing.T, server string, m *dns.Msg) (*dns.Msg, int) {
 // bit made over-large answers routine, so this has to hold for every client
 // class.
 func TestUDPReplyRespectsTheClientsBufferSize(t *testing.T) {
+	t.Parallel()
 	t.Run("edns client gets TC and a reply within its budget", func(t *testing.T) {
 		addr := forwardOnlyServer(t, bigUpstream("tls://1.1.1.1:853", true))
 		m := new(dns.Msg)
@@ -421,6 +436,7 @@ func TestUDPReplyRespectsTheClientsBufferSize(t *testing.T) {
 
 // TCP has no datagram ceiling, so the same over-large answer must arrive whole.
 func TestTCPReplyIsNotTruncated(t *testing.T) {
+	t.Parallel()
 	h := zone.NewHolder(func() (zone.Input, error) { return zone.Input{Zone: "home.arpa."}, nil }, nil)
 	if err := h.Rebuild(); err != nil {
 		t.Fatal(err)
@@ -455,6 +471,7 @@ func TestTCPReplyIsNotTruncated(t *testing.T) {
 // Authoritative answers are unsigned local data. Nothing validated them, so
 // they must never claim to be authenticated.
 func TestAuthoritativeAnswerNeverCarriesAD(t *testing.T) {
+	t.Parallel()
 	addr := newTestServer(t, allowLoopback(t))
 	for _, name := range []string{"kypost.home.arpa.", "20.1.168.192.in-addr.arpa."} {
 		qtype := dns.TypeA
@@ -473,6 +490,7 @@ func TestAuthoritativeAnswerNeverCarriesAD(t *testing.T) {
 // fe80::/10 in allow_query unmatchable and drops the client into the
 // default view.
 func TestSourceAddrStripsIPv6Zone(t *testing.T) {
+	t.Parallel()
 	w := &fakeResponseWriter{remote: &net.UDPAddr{
 		IP: net.ParseIP("fe80::1"), Zone: "eth0", Port: 12345,
 	}}
@@ -521,6 +539,7 @@ func (s *Server) query(t *testing.T, name, source string) {
 // The two logging opt-ins must stay independent: turning on query logging
 // must never start recording client IPs on its own.
 func TestSetLogging(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, nil))
 	h := zone.NewHolder(func() (zone.Input, error) {
@@ -569,6 +588,7 @@ func TestSetLogging(t *testing.T) {
 // allowed to leak the client IP when log_client_ip is off; LOGGING.md
 // promises no client IP is logged by default.
 func TestWriteErrorNeverLeaksClientIPWhenOff(t *testing.T) {
+	t.Parallel()
 	h := zone.NewHolder(func() (zone.Input, error) { return zone.Input{Zone: "home.arpa."}, nil }, nil)
 	if err := h.Rebuild(); err != nil {
 		t.Fatal(err)

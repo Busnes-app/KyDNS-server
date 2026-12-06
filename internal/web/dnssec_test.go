@@ -43,6 +43,7 @@ func notice(t *testing.T, h http.Handler, c *http.Cookie, action, csrf string) *
 }
 
 func TestDNSSECNoticeEnable(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t, upgradedStore(t))
 	if !strings.Contains(page(t, h, "/", c), "KyDNS can now validate DNSSEC itself") {
 		t.Fatal("the upgrade notice is not on the dashboard")
@@ -62,6 +63,7 @@ func TestDNSSECNoticeEnable(t *testing.T) {
 }
 
 func TestDNSSECNoticeDismissLeavesTheSetting(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t, upgradedStore(t))
 	if r := notice(t, h, c, "dismiss", csrf); r.StatusCode != http.StatusSeeOther {
 		t.Fatalf("status %d", r.StatusCode)
@@ -75,6 +77,7 @@ func TestDNSSECNoticeDismissLeavesTheSetting(t *testing.T) {
 }
 
 func TestDNSSECNoticeRefusesBadRequests(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t, upgradedStore(t))
 	if r := notice(t, h, c, "enable", "wrong"); r.StatusCode != http.StatusForbidden {
 		t.Fatalf("wrong CSRF: status %d", r.StatusCode)
@@ -94,6 +97,7 @@ func TestDNSSECNoticeRefusesBadRequests(t *testing.T) {
 }
 
 func TestServerSettingsDNSSECCheckbox(t *testing.T) {
+	t.Parallel()
 	h, srv, c, csrf := loggedIn(t)
 	form := validForm(csrf)
 	form.Set("dnssec_validate", "on")
@@ -115,6 +119,7 @@ func TestServerSettingsDNSSECCheckbox(t *testing.T) {
 }
 
 func TestDNSSECClockBanner(t *testing.T) {
+	t.Parallel()
 	skip := true
 	h, srv, c, csrf := loggedIn(t, func(o *Options) {
 		o.DNSSECClock = func() (bool, string) { return skip, "the kernel reports the clock is not synchronised (NTP)" }

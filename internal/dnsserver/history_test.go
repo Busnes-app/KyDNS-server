@@ -11,6 +11,7 @@ func atMinute(base time.Time, n int) time.Time {
 }
 
 func TestHistoryBucketsByMinute(t *testing.T) {
+	t.Parallel()
 	base := time.Unix(1_700_000_000, 0).Truncate(time.Minute)
 	now := base
 	h := newHistory(func() time.Time { return now })
@@ -38,6 +39,7 @@ func TestHistoryBucketsByMinute(t *testing.T) {
 // empty minute. Reporting hour-old traffic as current is the one failure that
 // would make the graph actively lie.
 func TestHistoryStaleSlotReadsAsEmpty(t *testing.T) {
+	t.Parallel()
 	base := time.Unix(1_700_000_000, 0).Truncate(time.Minute)
 	now := base
 	h := newHistory(func() time.Time { return now })
@@ -59,6 +61,7 @@ func TestHistoryStaleSlotReadsAsEmpty(t *testing.T) {
 // A gap in traffic is real information: those minutes must come back as zero
 // samples, not be dropped so the chart interpolates straight through them.
 func TestHistoryGapIsZeroNotMissing(t *testing.T) {
+	t.Parallel()
 	base := time.Unix(1_700_000_000, 0).Truncate(time.Minute)
 	now := base
 	h := newHistory(func() time.Time { return now })
@@ -85,6 +88,7 @@ func TestHistoryGapIsZeroNotMissing(t *testing.T) {
 }
 
 func TestHistoryCountsCacheHitsPerMinute(t *testing.T) {
+	t.Parallel()
 	base := time.Unix(1_700_000_000, 0).Truncate(time.Minute)
 	now := base
 	h := newHistory(func() time.Time { return now })
@@ -102,6 +106,7 @@ func TestHistoryCountsCacheHitsPerMinute(t *testing.T) {
 // The day ring files traffic by ten minutes, aligned to the clock, so 10:07 and
 // 10:03 share a bar and 10:10 starts the next.
 func TestHistoryDayBucketsByTenMinutes(t *testing.T) {
+	t.Parallel()
 	base := time.Unix(1_700_000_000, 0).Truncate(10 * time.Minute)
 	now := atMinute(base, 3)
 	h := newHistory(func() time.Time { return now })
@@ -135,6 +140,7 @@ func TestHistoryDayBucketsByTenMinutes(t *testing.T) {
 
 // A day-old slot must not be reported as today's traffic.
 func TestHistoryDayStaleSlotReadsAsEmpty(t *testing.T) {
+	t.Parallel()
 	base := time.Unix(1_700_000_000, 0).Truncate(10 * time.Minute)
 	now := base
 	h := newHistory(func() time.Time { return now })

@@ -3,6 +3,7 @@ package store
 import "testing"
 
 func TestDHCPLeaseRoundTrip(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	l := DHCPLease{MAC: "aa:bb:cc:dd:ee:ff", IP: "192.168.1.130", Hostname: "laptop", ExpiresAt: 2000, LastSeen: 1000}
 	if err := s.PutDHCPLease(l); err != nil {
@@ -18,6 +19,7 @@ func TestDHCPLeaseRoundTrip(t *testing.T) {
 }
 
 func TestPutDHCPLeaseMovesAnAddressToANewMAC(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	old := DHCPLease{MAC: "aa:aa:aa:aa:aa:aa", IP: "192.168.1.130", Hostname: "old", ExpiresAt: 2000, LastSeen: 1000}
 	if err := s.PutDHCPLease(old); err != nil {
@@ -40,6 +42,7 @@ func TestPutDHCPLeaseMovesAnAddressToANewMAC(t *testing.T) {
 }
 
 func TestPutDHCPLeaseMovesAClientToANewAddress(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	mac := "aa:bb:cc:dd:ee:ff"
 	if err := s.PutDHCPLease(DHCPLease{MAC: mac, IP: "192.168.1.130", Hostname: "laptop", ExpiresAt: 2000, LastSeen: 1000}); err != nil {
@@ -59,6 +62,7 @@ func TestPutDHCPLeaseMovesAClientToANewAddress(t *testing.T) {
 }
 
 func TestDeleteExpiredDHCPLeases(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	for _, l := range []DHCPLease{
 		{MAC: "aa:aa:aa:aa:aa:aa", IP: "192.168.1.130", Hostname: "gone", ExpiresAt: 1000, LastSeen: 500},
@@ -85,6 +89,7 @@ func TestDeleteExpiredDHCPLeases(t *testing.T) {
 }
 
 func TestDeleteDHCPLease(t *testing.T) {
+	t.Parallel()
 	s := open(t)
 	mac := "aa:bb:cc:dd:ee:ff"
 	if err := s.PutDHCPLease(DHCPLease{MAC: mac, IP: "192.168.1.130", Hostname: "laptop", ExpiresAt: 2000, LastSeen: 1000}); err != nil {

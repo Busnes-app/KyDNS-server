@@ -41,6 +41,7 @@ func testConfig(t *testing.T, body string) *config.Config {
 }
 
 func TestEnsureSettingsSeedsOnce(t *testing.T) {
+	t.Parallel()
 	st := testStore(t)
 	cfg := testConfig(t, "data_dir: "+t.TempDir()+"\ndns:\n  private_domain: first.example\n")
 
@@ -103,6 +104,7 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 // taking a running resolver offline is itself destructive. The warning is what
 // keeps the exposure visible.
 func TestEnsureSettingsGrandfathersAPublicSeed(t *testing.T) {
+	t.Parallel()
 	st := testStore(t)
 	cfg := testConfig(t, "data_dir: "+t.TempDir()+"\ndns:\n  allow_query: [\"0.0.0.0/0\"]\n")
 
@@ -124,6 +126,7 @@ func TestEnsureSettingsGrandfathersAPublicSeed(t *testing.T) {
 // so an entry like 192.168.1.99/0 must not sit in the database reading as a
 // single LAN host while enforcing 0.0.0.0/0.
 func TestEnsureSettingsCanonicalizesTheSeed(t *testing.T) {
+	t.Parallel()
 	st := testStore(t)
 	cfg := testConfig(t, "data_dir: "+t.TempDir()+
 		"\ndns:\n  allow_query: [\"192.168.1.99/0\"]\n  reverse_zones: [\"192.168.1.5/24\"]\n")
@@ -149,6 +152,7 @@ func TestEnsureSettingsCanonicalizesTheSeed(t *testing.T) {
 // The file's moved keys are ignored once the database holds settings, so a
 // bogus one in a tidied YAML must not keep a working server from starting.
 func TestBogusMovedKeyDoesNotBlockASeededStart(t *testing.T) {
+	t.Parallel()
 	st := testStore(t)
 	dir := t.TempDir()
 	if _, err := ensureSettings(st, testConfig(t, "data_dir: "+dir+"\n"), slog.Default()); err != nil {
@@ -166,6 +170,7 @@ func TestBogusMovedKeyDoesNotBlockASeededStart(t *testing.T) {
 // the seed validator is the only thing standing between them and a
 // half-configured server on a fresh database.
 func TestEnsureSettingsRejectsAnInvalidSeed(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, body string }{
 		{"malformed cidr", "dns:\n  allow_query: [\"192.168.0.0\"]\n"},
 		{"bad upstream", "dns:\n  upstreams: [\"tls://example.com\"]\n"},
@@ -193,6 +198,7 @@ func TestEnsureSettingsRejectsAnInvalidSeed(t *testing.T) {
 // A stored public prefix arrived through a confirmed save or a seed, so it is
 // honoured and warned about, not refused.
 func TestEnsureSettingsGrandfathersAPublicStoredACL(t *testing.T) {
+	t.Parallel()
 	st := testStore(t)
 	cfg := testConfig(t, "data_dir: "+t.TempDir()+"\n")
 	boot, err := ensureSettings(st, cfg, slog.Default())
@@ -220,6 +226,7 @@ func TestEnsureSettingsGrandfathersAPublicStoredACL(t *testing.T) {
 // A database edited by hand, or written by an older version, must not start a
 // half-configured server.
 func TestEnsureSettingsRejectsInvalidStoredSettings(t *testing.T) {
+	t.Parallel()
 	for _, mut := range []struct {
 		name string
 		fn   func(*store.Settings)
@@ -251,6 +258,7 @@ func TestEnsureSettingsRejectsInvalidStoredSettings(t *testing.T) {
 // An operator who walks away from an upstream they no longer trust must not
 // keep being served that resolver's answers for up to cache_max_ttl.
 func TestFlushOnUpstreamChange(t *testing.T) {
+	t.Parallel()
 	q := dns.Question{Name: "kypost.home.arpa.", Qtype: dns.TypeA, Qclass: dns.ClassINET}
 	answer := func() *dns.Msg {
 		m := new(dns.Msg)

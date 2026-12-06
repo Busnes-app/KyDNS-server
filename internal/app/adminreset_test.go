@@ -66,6 +66,7 @@ func adminHash(t *testing.T, dir string) string {
 
 // The whole point: a forgotten password is recoverable.
 func TestResetAdminPasswordReplacesIt(t *testing.T) {
+	t.Parallel()
 	cfg, dir := seeded(t, "the-old-password")
 	var out bytes.Buffer
 	if err := ResetAdminPassword(cfg, answers("a-brand-new-password", "a-brand-new-password"), &out); err != nil {
@@ -91,6 +92,7 @@ func TestResetAdminPasswordReplacesIt(t *testing.T) {
 // A reset is how an operator recovers from a compromise, so it must also cut
 // off a linked SSO identity and every live session.
 func TestResetUnlinksSSOAndVoidsSessions(t *testing.T) {
+	t.Parallel()
 	cfg, dir := seeded(t, "the-old-password")
 	st, err := store.Open(filepath.Join(dir, "kydns.db"))
 	if err != nil {
@@ -123,6 +125,7 @@ func TestResetUnlinksSSOAndVoidsSessions(t *testing.T) {
 // defer, and an open store would leave WAL and SHM files owned by whoever ran
 // the command, typically root.
 func TestResetPromptsBeforeOpeningTheDatabase(t *testing.T) {
+	t.Parallel()
 	cfg, dir := seeded(t, "the-old-password")
 	var open []string
 	abandoned := func(string) (string, error) {
@@ -143,6 +146,7 @@ func TestResetPromptsBeforeOpeningTheDatabase(t *testing.T) {
 
 // Recovery must also work when setup was never completed.
 func TestResetWorksWithNoExistingAdmin(t *testing.T) {
+	t.Parallel()
 	cfg, dir := seeded(t, "")
 	if err := ResetAdminPassword(cfg, answers("a-brand-new-password", "a-brand-new-password"), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
@@ -153,6 +157,7 @@ func TestResetWorksWithNoExistingAdmin(t *testing.T) {
 }
 
 func TestResetRejectsMismatch(t *testing.T) {
+	t.Parallel()
 	cfg, dir := seeded(t, "the-old-password")
 	err := ResetAdminPassword(cfg, answers("a-brand-new-password", "a-different-password"), &bytes.Buffer{})
 	if err == nil {
@@ -164,6 +169,7 @@ func TestResetRejectsMismatch(t *testing.T) {
 }
 
 func TestResetRejectsShortPassword(t *testing.T) {
+	t.Parallel()
 	cfg, dir := seeded(t, "the-old-password")
 	if err := ResetAdminPassword(cfg, answers("short", "short"), &bytes.Buffer{}); err == nil {
 		t.Fatal("a short password was accepted")
@@ -176,6 +182,7 @@ func TestResetRejectsShortPassword(t *testing.T) {
 // A missing database is a clear message, not a confusing SQLite error or a
 // silently created empty one.
 func TestResetWithoutDatabaseExplains(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cfg := filepath.Join(dir, "kydns.yaml")
 	if err := os.WriteFile(cfg, []byte("data_dir: "+dir+"\n"), 0o600); err != nil {
@@ -194,6 +201,7 @@ func TestResetWithoutDatabaseExplains(t *testing.T) {
 }
 
 func TestResetRejectsBadConfigPath(t *testing.T) {
+	t.Parallel()
 	if err := ResetAdminPassword(filepath.Join(t.TempDir(), "absent.yaml"),
 		answers("a-brand-new-password"), &bytes.Buffer{}); err == nil {
 		t.Error("reset succeeded with no config file")
@@ -203,6 +211,7 @@ func TestResetRejectsBadConfigPath(t *testing.T) {
 // After a reset the operator can sign in through the web UI with the new
 // password: the recovery path actually restores access.
 func TestResetRestoresWebLogin(t *testing.T) {
+	t.Parallel()
 	cfg, dir := seeded(t, "the-old-password")
 	if err := ResetAdminPassword(cfg, answers("a-brand-new-password", "a-brand-new-password"), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)

@@ -7,6 +7,7 @@ import (
 )
 
 func TestSessionsCreatedBeforeTheCutoffAreVoid(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	old := s.Create()
 	cutoff := old.Created.Add(time.Nanosecond)
@@ -24,6 +25,7 @@ func TestSessionsCreatedBeforeTheCutoffAreVoid(t *testing.T) {
 // Rotating addresses must neither grow the map without bound nor get a
 // fresh bucket per address inside one IPv6 /64.
 func TestBackoffIsBoundedAndGroupsIPv6By64(t *testing.T) {
+	t.Parallel()
 	b := NewBackoff()
 	for i := range backoffMaxKeys * 2 {
 		b.Fail(fmt.Sprintf("10.%d.%d.%d", i>>16&255, i>>8&255, i&255))
@@ -47,6 +49,7 @@ func TestBackoffIsBoundedAndGroupsIPv6By64(t *testing.T) {
 }
 
 func TestAuthenticationOverlappingRecoveryIsVoid(t *testing.T) {
+	t.Parallel()
 	s := NewSessions(time.Hour, 12*time.Hour)
 	generation := time.UnixMilli(1)
 	s.SetNotBefore(func() time.Time { return generation })

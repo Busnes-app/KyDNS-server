@@ -94,6 +94,7 @@ func mcpHeaders(tok string, extra map[string]string) map[string]string {
 // Requirement 1: /mcp refuses any request carrying an Origin header, even the
 // server's own origin with a valid token. Agents are not browsers.
 func TestMCPRefusesAnyOrigin(t *testing.T) {
+	t.Parallel()
 	s := newStack(t)
 	tok := s.agentToken(t)
 	if rec := s.send(t, "POST", "/mcp", toolsList, mcpHeaders(tok, nil)); rec.Code != http.StatusOK {
@@ -112,6 +113,7 @@ func TestMCPRefusesAnyOrigin(t *testing.T) {
 // Requirement 2: no response ever carries a CORS grant, wildcard or not. The UI
 // is same-origin and needs none; /mcp gets none at all.
 func TestNoCORSHeadersAnywhere(t *testing.T) {
+	t.Parallel()
 	s := newStack(t)
 	tok := s.agentToken(t)
 	for _, path := range []string{"/", "/settings", "/login", "/stats.json", "/api/v1/services", "/api/v1/tokens", "/mcp", "/agent/skills/kydns/SKILL.md"} {
@@ -144,6 +146,7 @@ func (s *stack) tokenCount(t *testing.T) int {
 // session and its CSRF token, and a cross-origin request is refused even with
 // both. A forged cross-site form post changes nothing.
 func TestForgedCrossSiteTokenRequestsAreRefused(t *testing.T) {
+	t.Parallel()
 	s := newStack(t)
 	s.agentToken(t)
 	toks, _ := s.srv.o.Registry.Tokens()
@@ -200,6 +203,7 @@ func TestForgedCrossSiteTokenRequestsAreRefused(t *testing.T) {
 // Requirement 3, DNS rebinding: the admin UI, the API and /mcp answer only to
 // their own host names.
 func TestHostHeaderIsChecked(t *testing.T) {
+	t.Parallel()
 	s := newStack(t)
 	tok := s.agentToken(t)
 	for _, path := range []string{"/mcp", "/api/v1/services", "/settings", "/login", "/agent/skills/kydns/SKILL.md"} {
@@ -259,6 +263,7 @@ func TestHostHeaderIsChecked(t *testing.T) {
 // Requirement 4: the screen that issues a token says who it is for and what it
 // grants; an agent token must be named.
 func TestTokenScreenNamesAgentAndAccess(t *testing.T) {
+	t.Parallel()
 	s := newStack(t)
 	for _, c := range []struct {
 		form url.Values

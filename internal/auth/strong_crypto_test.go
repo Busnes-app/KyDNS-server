@@ -11,6 +11,7 @@ import (
 )
 
 func TestStrongOIDCRequiresHTTPSAndRefusesRedirects(t *testing.T) {
+	t.Parallel()
 	for _, field := range []string{"issuer", "authorization_endpoint", "token_endpoint", "jwks_uri", "userinfo_endpoint", "discovery redirect"} {
 		t.Run(field, func(t *testing.T) {
 			var issuer string

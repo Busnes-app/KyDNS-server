@@ -9,6 +9,7 @@ import (
 // ReplacePolicy must not trust an imported document's own builtin flag: only
 // the shipped manifest, by name, may mint an undeletable, immutable list.
 func TestReplacePolicyIgnoresImportedBuiltinFlag(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	err := svc.ReplacePolicy(store.BlacklistSettings{Enabled: true, BlockTTL: 60},
@@ -43,6 +44,7 @@ func TestReplacePolicyIgnoresImportedBuiltinFlag(t *testing.T) {
 // A replace-import made from a backup taken before built-ins existed must not
 // leave filtering with no shipped list until the next restart.
 func TestReplacePolicyReseedsBuiltins(t *testing.T) {
+	t.Parallel()
 	srv := quietServer(t, "ads.example\n")
 	_, svc := newService(t, srv)
 	if err := svc.ReplacePolicy(store.BlacklistSettings{Enabled: true, BlockTTL: 60}, nil, nil); err != nil {
