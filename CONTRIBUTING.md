@@ -56,8 +56,8 @@ use temporary data, synthetic credentials and loopback listeners/upstreams; they
 never target a deployed instance. This is targeted browser coverage, not proof
 that most code branches, inputs or functionality are covered.
 
-The supported [strong-key profile](docs/STRONG-CRYPTO.md) also runs the full race
-suite with `GODEBUG=fips140=on` in CI. Run it for TLS/OIDC/profile changes;
+The supported [strong-key profile](docs/STRONG-CRYPTO.md) also runs the full
+`GODEBUG=fips140=on` test suite in CI (`go-strong`, alongside `-race` in `go`). Run it for TLS/OIDC/profile changes;
 `python3 scripts/check-strong-crypto-compose.py` verifies the optional overlay
 with synthetic inputs and starts no containers. The Docker smoke reuses its
 existing data volume after enabling the profile and verifies DNS again.

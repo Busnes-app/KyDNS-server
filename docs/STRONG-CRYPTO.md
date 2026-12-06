@@ -99,7 +99,7 @@ Source checks cover real RSA-1024/2047 signed ID-token refusal and RSA-2048
 acceptance; unsafe metadata/redirect refusal; and actual DoT/DoH requests to a
 separate ordinary-mode TLS peer. They demonstrate the configured client refusing
 weak leaves and trusted roots while the same endpoints work in ordinary mode.
-Full ordinary and configured race suites remain required. Run
+The full ordinary `-race` suite and the full `GODEBUG=fips140=on` suite remain required. Run
 `python3 scripts/check-strong-crypto-compose.py` to verify both Compose chains
 using synthetic configuration without starting containers. Docker CI also
 reuses an existing data volume when enabling the profile. These are
