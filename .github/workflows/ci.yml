@@ -188,7 +188,7 @@ jobs:
       - name: test supported strong-crypto profile
         env:
           GODEBUG: fips140=on
-        run: go test -count=1 -timeout 10m ./...
+        run: go test -race -count=1 -timeout 10m ./...
 
   build:
     if: github.event.pull_request.draft != true
