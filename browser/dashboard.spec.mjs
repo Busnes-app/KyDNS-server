@@ -309,7 +309,7 @@ test('Appearance pairs persist IDs, follow OS, keep old names and synchronize an
   // The old Appearance page is now a Settings tab.
   await page.goto('/appearance');
   await expect(page).toHaveURL(/\/settings\/appearance$/);
-  const pairs = await page.evaluate(() => window.kyThemes.THEME_PAIRS.length);
+  const pairs = await page.evaluate(() => window.kyThemes.pairsForBrand().length);
   await expect(page.locator('.appearance-pair')).toHaveCount(pairs);
   // One radio group across every pair: Match system, Light and Dark each.
   await expect(page.locator('[data-theme-picker] input[name="kydns-theme"]')).toHaveCount(pairs * 3);
@@ -320,18 +320,18 @@ test('Appearance pairs persist IDs, follow OS, keep old names and synchronize an
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('style', /color-scheme: dark/);
   await expect(page.locator('html')).toHaveAttribute('data-scheme', 'dark');
-  await page.getByRole('group', { name: 'Ocean', exact: true }).getByRole('radio', { name: 'Dark', exact: true }).check();
-  await expect(page.locator('input[value="ocean"]')).toBeChecked();
-  expect(await page.evaluate(() => localStorage.getItem('kydns-theme'))).toBe('ocean');
+  await page.getByRole('group', { name: 'Keystone', exact: true }).getByRole('radio', { name: 'Dark', exact: true }).check();
+  await expect(page.locator('input[value="keystone-dark"]')).toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('kydns-theme'))).toBe('keystone-dark');
   await page.reload();
-  await expect(page.locator('input[value="ocean"]')).toBeChecked();
+  await expect(page.locator('input[value="keystone-dark"]')).toBeChecked();
   // A pair follows the OS.
   await page.locator('input[value="forest-pair"]').check();
   await expect(page.locator('html')).toHaveAttribute('style', /color-scheme: dark/);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('style', /color-scheme: light/);
   // Names saved by earlier releases still resolve; removed palettes fall back to system.
-  for (const [saved, checked] of [['Ocean', 'ocean'], ['Coffee', 'system']]) {
+  for (const [saved, checked] of [['Keystone Dark', 'keystone-dark'], ['Ocean', 'system'], ['Coffee', 'system']]) {
     await page.evaluate(value => localStorage.setItem('kydns-theme', value), saved);
     await page.reload();
     await expect(page.locator(`input[value="${checked}"]`)).toBeChecked();

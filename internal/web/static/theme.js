@@ -1,14 +1,14 @@
 // The suite theme catalog from ky-ui, applied by a classic <head> script before first
 // paint (after ky-ui/themes-browser.js). The saved value is a pair ID (that pair follows
 // the OS) or a half ID (a fixed mode); Match system for Busnes removes the key. Older saved
-// catalog names and aliases ("Ocean") resolve unchanged; removed palettes fall back to system.
+// catalog names and aliases ("Forest") resolve unchanged; removed palettes fall back to system.
 (() => {
 "use strict";
-const { SYSTEM_THEME, THEME_PAIRS, applyThemeVariables, findPair, findTheme } = window.kyThemes;
+const { SYSTEM_THEME, pairsForBrand, applyThemeVariables, findPair, findTheme } = window.kyThemes;
 const KEY = "kydns-theme";
 const media = window.matchMedia("(prefers-color-scheme: dark)");
 // KyCalendar's reference: per pair, Match system / Light / Dark. Busnes's Match system is "system".
-const CHOICES = THEME_PAIRS.map(pair => ({
+const CHOICES = pairsForBrand().map(pair => ({
   pair,
   modes: [
     { label: "Match system", value: pair.id === "busnes-pair" ? SYSTEM_THEME.id : pair.id },
