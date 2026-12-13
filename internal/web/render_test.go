@@ -57,7 +57,7 @@ func TestThemeScriptIsLinkedAndEmbedded(t *testing.T) {
 			t.Errorf("theme.js missing %s", want)
 		}
 	}
-	if catalog := static(t, srv, "/static/ky-ui/themes-browser.js").Body.String(); !strings.Contains(catalog, `'Polished Ky'`) {
+	if catalog := static(t, srv, "/static/ky-ui/themes-browser.js").Body.String(); !strings.Contains(catalog, `'Keystone Dark'`) {
 		t.Error("the shared theme catalog is not embedded")
 	}
 	h, _ := newWeb(t)
