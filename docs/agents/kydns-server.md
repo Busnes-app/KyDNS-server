@@ -9,7 +9,7 @@
 - The sign-in, setup and read-only screens use ky-ui's `ky-auth` card; the sidebar ends in the shared `ky-user` block (name over role, then `.ky-user-actions` holding only the icon-only Sign out `.ky-icon-button`, `aria-label` and `title` "Sign out", from the `signout-form` template; the phone header repeats it in `.ky-mobile-actions`) and the `© year · MIT License` line, which opens the `ky-about` dialog (version pill without the `git describe` `-g<sha>`, which `kydns version` keeps; licence text embedded from `static/mit.txt`) through `commandfor`/`command`, with a `nav.js` fallback for browsers without invoker commands. `render` passes `License` to every full page.
 - Products own layout, routes and saved choice keys; the catalog and palette values come only from ky-ui. Busnes aliases consume shared tokens; mark primary navigation with `ky-nav-item` while preserving current-page semantics.
 - Pages are sent with `Cache-Control: no-cache` (`execute` in `internal/web/render.go`; a stricter header set earlier stays). The vendored `update.js` is not loaded: the templates name no hashed assets for it to compare.
-- Verify vendored files with `node internal/web/static/ky-ui/check-vendor.mjs` from this document's directory. Builds/CI run that check.
+- Verify vendored files with `node internal/web/static/ky-ui/check-vendor.mjs` from the repository root. Builds/CI run that check.
 
 ## Child DOX Index
 
