@@ -235,6 +235,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Docker Hub refuses GitHub-hosted runners intermittently, so dockerd pulls its
+      # images (docker build FROM lines, docker run, Compose) through Google's mirror,
+      # which falls back to Docker Hub. dockerd reloads registry-mirrors on SIGHUP, so
+      # running service containers stay up.
+      - name: Pull Docker Hub images through mirror.gcr.io
+        run: |
+          f=/etc/docker/daemon.json
+          sudo sh -c "[ -s $f ] && cat $f || echo '{}'" | jq '."registry-mirrors" = ["https://mirror.gcr.io"]' > "$RUNNER_TEMP/daemon.json"
+          sudo install -m 0644 "$RUNNER_TEMP/daemon.json" "$f"
+          sudo kill -HUP "$(pidof dockerd)"
+          for _ in $(seq 10); do docker info --format '{{.RegistryConfig.Mirrors}}' | grep -qF mirror.gcr.io && exit 0; sleep 1; done
+          echo "dockerd did not load the registry mirror" >&2; exit 1
       - name: build image
         run: docker build -t kydns:ci .
 
@@ -265,7 +277,7 @@ jobs:
             curl -sf http://127.0.0.1:18053/api/v1/healthz && break
             sleep 1
           done
-          token=$(docker run --rm -v kydns-ci-data:/d busybox cat /d/bootstrap-token)
+          token=$(docker run --rm -v kydns-ci-data:/d mirror.gcr.io/library/busybox:latest@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5 cat /d/bootstrap-token)
           curl -sf -X POST -H "Authorization: Bearer $token" \
             -H 'Content-Type: application/json' \
             -d '{"name":"ci","addresses":[{"address":"192.168.1.20"}]}' \
@@ -742,6 +754,18 @@ jobs:
           sudo apt-get install -y -qq rpm
           ./scripts/verify-package.sh /tmp/rpms/base.rpm ${{ matrix.arch }}
 
+      # Docker Hub refuses GitHub-hosted runners intermittently, so dockerd pulls its
+      # images (docker build FROM lines, docker run, Compose) through Google's mirror,
+      # which falls back to Docker Hub. dockerd reloads registry-mirrors on SIGHUP, so
+      # running service containers stay up.
+      - name: Pull Docker Hub images through mirror.gcr.io
+        run: |
+          f=/etc/docker/daemon.json
+          sudo sh -c "[ -s $f ] && cat $f || echo '{}'" | jq '."registry-mirrors" = ["https://mirror.gcr.io"]' > "$RUNNER_TEMP/daemon.json"
+          sudo install -m 0644 "$RUNNER_TEMP/daemon.json" "$f"
+          sudo kill -HUP "$(pidof dockerd)"
+          for _ in $(seq 10); do docker info --format '{{.RegistryConfig.Mirrors}}' | grep -qF mirror.gcr.io && exit 0; sleep 1; done
+          echo "dockerd did not load the registry mirror" >&2; exit 1
       - name: behaves on ${{ matrix.base }}
         run: |
           ./scripts/rpm-test/run.sh ${{ matrix.base }} \
