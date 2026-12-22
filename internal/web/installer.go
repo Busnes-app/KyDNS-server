@@ -3,12 +3,15 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"log"
 	"net/http"
 
 	"github.com/Busnes-app/ky-primitives/applysetup"
 	"github.com/Busnes-app/ky-primitives/syncauth"
 	"github.com/Busnes-app/kydns-server/internal/auth"
+	"github.com/Busnes-app/kydns-server/internal/store"
 )
 
 func (s *Server) ApplyInstaller(ctx context.Context, raw []byte, check bool) (applysetup.Report, error) {
@@ -48,6 +51,12 @@ func (s *Server) installerDirectory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err = s.o.Store.ApplyInstallerDirectory(r.Context(), b.SSO.IssuerURL, event.Type, raw); err != nil {
+		if !errors.Is(err, store.ErrDirectoryRefused) { // temporary: the same delivery may apply later
+			log.Printf("installer directory event not applied: %v", err)
+			w.Header().Set("Retry-After", "5")
+			http.Error(w, "directory temporarily unavailable", http.StatusServiceUnavailable)
+			return
+		}
 		http.Error(w, "directory event refused; inspect revision and assigned subject", 422)
 		return
 	}
