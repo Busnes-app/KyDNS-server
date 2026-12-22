@@ -31,6 +31,13 @@ var ErrDirectoryRefused = errors.New("directory event refused")
 
 func refuseDirectory(why string) error { return fmt.Errorf("%w: %s", ErrDirectoryRefused, why) }
 
+// ErrDirectoryState is this server's own record for the event, its configuration, an identity's
+// binding or the last event applied, missing or unreadable. The event is not at fault: once the
+// record is repaired it applies as sent.
+var ErrDirectoryState = errors.New("retained directory state unreadable")
+
+func directoryState(why string) error { return fmt.Errorf("%w: %s", ErrDirectoryState, why) }
+
 // ApplyInstallerDirectory receives verified signed SCIM desired state. A durable
 // revision/digest fence refuses reordered authority and conflicting duplicate events.
 func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event string, raw []byte) error {
@@ -72,7 +79,7 @@ func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event strin
 		return err
 	}
 	if !managed || b.SSO.IssuerURL != issuer {
-		return refuseDirectory("directory issuer not configured")
+		return directoryState("configuration")
 	}
 	found := false
 	for _, id := range b.Admins {
@@ -95,8 +102,8 @@ func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event strin
 	var state InstallerDirectoryState
 	err = tx.QueryRowContext(ctx, "SELECT value FROM local_settings WHERE key=?", key).Scan(&prior)
 	if err == nil {
-		if json.Unmarshal([]byte(prior), &state) != nil {
-			return refuseDirectory("retained directory state invalid")
+		if json.Unmarshal([]byte(prior), &state) != nil || state.Revision == 0 || state.Digest == "" {
+			return directoryState("last event")
 		}
 		if state.Revision > revision {
 			return refuseDirectory("stale directory event")
