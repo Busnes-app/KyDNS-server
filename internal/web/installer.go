@@ -3,12 +3,15 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"log"
 	"net/http"
 
 	"github.com/Busnes-app/ky-primitives/applysetup"
 	"github.com/Busnes-app/ky-primitives/syncauth"
 	"github.com/Busnes-app/kydns-server/internal/auth"
+	"github.com/Busnes-app/kydns-server/internal/store"
 )
 
 func (s *Server) ApplyInstaller(ctx context.Context, raw []byte, check bool) (applysetup.Report, error) {
@@ -26,15 +29,28 @@ func (s *Server) installerNetwork(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"clientIp": ip, "proxyHeadersTrusted": trusted, "scheme": scheme})
 }
 
+// directoryUnavailable answers a directory delivery this server cannot take now, for a reason of
+// its own: 503, so KyIdentity sends the same one again. why is logged: fixed text, since the cause
+// may name the person.
+func directoryUnavailable(w http.ResponseWriter, why string) {
+	log.Printf("installer directory delivery not applied: %s", why)
+	w.Header().Set("Retry-After", "5")
+	http.Error(w, "directory temporarily unavailable", http.StatusServiceUnavailable)
+}
+
 func (s *Server) installerDirectory(w http.ResponseWriter, r *http.Request) {
 	b, managed, err := s.o.Store.InstallerConfiguration()
-	if err != nil || !managed {
-		http.Error(w, "directory is not configured", 503)
+	if err != nil {
+		directoryUnavailable(w, "setup unreadable")
+		return
+	}
+	if !managed {
+		directoryUnavailable(w, "setup missing")
 		return
 	}
 	secret, err := applysetup.Secret(b.SSO.DirectorySecretFile)
-	if err != nil {
-		http.Error(w, "directory credential unavailable", 503)
+	if err != nil || len(secret) < syncauth.MinKeyBytes {
+		directoryUnavailable(w, "credential unavailable")
 		return
 	}
 	raw, err := io.ReadAll(io.LimitReader(r.Body, (64<<10)+1))
@@ -48,7 +64,14 @@ func (s *Server) installerDirectory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err = s.o.Store.ApplyInstallerDirectory(r.Context(), b.SSO.IssuerURL, event.Type, raw); err != nil {
-		http.Error(w, "directory event refused; inspect revision and assigned subject", 422)
+		switch {
+		case errors.Is(err, store.ErrDirectoryRefused):
+			http.Error(w, "directory event refused; inspect revision and assigned subject", 422)
+		case errors.Is(err, store.ErrDirectoryState):
+			directoryUnavailable(w, "retained state unreadable")
+		default:
+			directoryUnavailable(w, "store failed")
+		}
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

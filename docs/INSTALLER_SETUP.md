@@ -55,7 +55,8 @@ state. Only assigned subjects and the configured issuer are accepted. User-creat
 and updated events require an active flag, `kydns.admin` role and canonical positive
 `meta.version` such as `W/"3"`. Deactivation and deletion remove authority. A durable
 revision/digest fence refuses stale or conflicting events and accepts identical
-retries without new audit rows. Directory authority is node-local on replicas too.
+retries without new audit rows. A refused event answers 422; a temporary failure answers 503
+with `Retry-After`, and the same event may be sent again. So does a missing or unreadable setup, directory record or credential on this server, and the event applies once that is repaired. The log then names the cause: `setup missing`, `setup unreadable`, `credential unavailable`, `retained state unreadable` or `store failed`. Directory authority is node-local on replicas too.
 Sessions check current authority on every request and record the directory revision
 at login; a session from before the latest revocation stays invalid after reactivation. Tokens created by a managed
 administrator are issuer/subject-bound, including descendants issued through the

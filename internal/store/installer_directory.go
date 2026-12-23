@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -24,6 +25,19 @@ func installerDirectoryKey(issuer, subject string) string {
 	return "installer.directory." + hex.EncodeToString(sum[:])
 }
 
+// ErrDirectoryRefused is an event ApplyInstallerDirectory can never apply as sent. Any other error
+// is a temporary failure: the same event may apply when it is sent again.
+var ErrDirectoryRefused = errors.New("directory event refused")
+
+func refuseDirectory(why string) error { return fmt.Errorf("%w: %s", ErrDirectoryRefused, why) }
+
+// ErrDirectoryState is this server's own record for the event, its configuration, an identity's
+// binding or the last event applied, missing or unreadable. The event is not at fault: once the
+// record is repaired it applies as sent.
+var ErrDirectoryState = errors.New("retained directory state unreadable")
+
+func directoryState(why string) error { return fmt.Errorf("%w: %s", ErrDirectoryState, why) }
+
 // ApplyInstallerDirectory receives verified signed SCIM desired state. A durable
 // revision/digest fence refuses reordered authority and conflicting duplicate events.
 func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event string, raw []byte) error {
@@ -38,18 +52,18 @@ func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event strin
 		} `json:"meta"`
 	}
 	if len(raw) > 64<<10 || json.Unmarshal(raw, &u) != nil || u.ID == "" || len(u.ID) > 256 {
-		return errors.New("invalid directory identity")
+		return refuseDirectory("invalid directory identity")
 	}
 	version := strings.TrimSuffix(strings.TrimPrefix(u.Meta.Version, `W/"`), `"`)
 	revision, err := strconv.ParseUint(version, 10, 64)
 	if err != nil || revision == 0 || u.Meta.Version != `W/"`+strconv.FormatUint(revision, 10)+`"` {
-		return errors.New("invalid directory revision")
+		return refuseDirectory("invalid directory revision")
 	}
 	allowed := false
 	switch event {
 	case "user.created", "user.updated":
 		if u.Active == nil {
-			return errors.New("directory active state is required")
+			return refuseDirectory("directory active state is required")
 		}
 		for _, r := range u.Roles {
 			if r.Value == "kydns.admin" {
@@ -58,11 +72,14 @@ func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event strin
 		}
 	case "user.deactivated", "user.deleted":
 	default:
-		return errors.New("unsupported directory event")
+		return refuseDirectory("unsupported directory event")
 	}
 	b, managed, err := s.InstallerConfiguration()
-	if err != nil || !managed || b.SSO.IssuerURL != issuer {
-		return errors.New("directory issuer not configured")
+	if err != nil {
+		return err
+	}
+	if !managed || b.SSO.IssuerURL != issuer {
+		return directoryState("configuration")
 	}
 	found := false
 	for _, id := range b.Admins {
@@ -71,7 +88,7 @@ func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event strin
 		}
 	}
 	if !found {
-		return errors.New("directory cannot grant an unassigned administrator")
+		return refuseDirectory("directory cannot grant an unassigned administrator")
 	}
 	sum := sha256.Sum256(append([]byte(event+"\x00"), raw...))
 	digest := hex.EncodeToString(sum[:])
@@ -85,15 +102,15 @@ func (s *Store) ApplyInstallerDirectory(ctx context.Context, issuer, event strin
 	var state InstallerDirectoryState
 	err = tx.QueryRowContext(ctx, "SELECT value FROM local_settings WHERE key=?", key).Scan(&prior)
 	if err == nil {
-		if json.Unmarshal([]byte(prior), &state) != nil {
-			return errors.New("retained directory state invalid")
+		if json.Unmarshal([]byte(prior), &state) != nil || state.Revision == 0 || state.Digest == "" {
+			return directoryState("last event")
 		}
 		if state.Revision > revision {
-			return errors.New("stale directory event")
+			return refuseDirectory("stale directory event")
 		}
 		if state.Revision == revision {
 			if state.Digest != digest {
-				return errors.New("conflicting directory revision")
+				return refuseDirectory("conflicting directory revision")
 			}
 			return nil
 		}
